@@ -1,0 +1,1015 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared AndHub SMS contract schemas",
+  "description": "Proposed common wire shapes. Application validates cross-field policy, time-window and protocol semantics separately.",
+  "$defs": {
+    "Empty": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "SenderQuery": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 25
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "from",
+        "until"
+      ],
+      "additionalProperties": false
+    },
+    "MessageQuery": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 25
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "incoming",
+            "outgoing"
+          ]
+        },
+        "senderIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "timestamp",
+              "direction",
+              "sender",
+              "conversation",
+              "body"
+            ]
+          },
+          "maxItems": 5,
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "from",
+        "until"
+      ],
+      "additionalProperties": false
+    },
+    "SearchInput": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 25
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "incoming",
+            "outgoing"
+          ]
+        },
+        "senderIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "timestamp",
+              "direction",
+              "sender",
+              "conversation",
+              "body"
+            ]
+          },
+          "maxItems": 5,
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "from",
+        "until",
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "MessageId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "GetMessageInput": {
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "timestamp",
+              "direction",
+              "sender",
+              "conversation",
+              "body"
+            ]
+          },
+          "maxItems": 5,
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "messageId"
+      ],
+      "additionalProperties": false
+    },
+    "ConversationQuery": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 25
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "senderIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 10,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "from",
+        "until"
+      ],
+      "additionalProperties": false
+    },
+    "ConversationMessagesInput": {
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "from": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 25
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "incoming",
+            "outgoing"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "timestamp",
+              "direction",
+              "sender",
+              "conversation",
+              "body"
+            ]
+          },
+          "maxItems": 5,
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "conversationId",
+        "from",
+        "until"
+      ],
+      "additionalProperties": false
+    },
+    "DraftInput": {
+      "type": "object",
+      "properties": {
+        "recipient": {
+          "type": "string",
+          "pattern": "^\\+251[1-9][0-9]{8}$"
+        },
+        "replyToMessageId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 640
+        }
+      },
+      "required": [
+        "body"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "recipient"
+          ]
+        },
+        {
+          "required": [
+            "replyToMessageId"
+          ]
+        }
+      ]
+    },
+    "DraftId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "GetDraftInput": {
+      "type": "object",
+      "properties": {
+        "draftId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "draftId"
+      ],
+      "additionalProperties": false
+    },
+    "ActionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "GetSendInput": {
+      "type": "object",
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "actionId"
+      ],
+      "additionalProperties": false
+    },
+    "IdempotencyKey": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "PrepareDraftToolInput": {
+      "type": "object",
+      "properties": {
+        "recipient": {
+          "type": "string",
+          "pattern": "^\\+251[1-9][0-9]{8}$"
+        },
+        "replyToMessageId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 640
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "body",
+        "idempotencyKey"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "recipient"
+          ]
+        },
+        {
+          "required": [
+            "replyToMessageId"
+          ]
+        }
+      ]
+    },
+    "SendDraftToolInput": {
+      "type": "object",
+      "properties": {
+        "draftId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": [
+        "draftId",
+        "idempotencyKey"
+      ],
+      "additionalProperties": false
+    },
+    "Scope": {
+      "type": "string",
+      "enum": [
+        "status:read",
+        "permissions:read",
+        "senders:read",
+        "messages:read",
+        "conversations:read",
+        "drafts:write",
+        "sms:send",
+        "sends:read",
+        "client:read",
+        "scopes:read"
+      ]
+    },
+    "Status": {
+      "type": "object",
+      "properties": {
+        "apiMajor": {
+          "type": "integer",
+          "const": 1
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "android"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "running",
+            "degraded",
+            "paused"
+          ]
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sms_read",
+              "sms_search",
+              "sms_send",
+              "sms_reply",
+              "conversations"
+            ]
+          },
+          "maxItems": 5,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "apiMajor",
+        "platform",
+        "state",
+        "features"
+      ],
+      "additionalProperties": false
+    },
+    "PermissionStatus": {
+      "type": "object",
+      "properties": {
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "enum": [
+                  "READ_SMS",
+                  "SEND_SMS"
+                ]
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "granted",
+                  "required",
+                  "revoked",
+                  "not_applicable"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "state"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "permissions"
+      ],
+      "additionalProperties": false
+    },
+    "CurrentClient": {
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "authenticated",
+            "anonymous"
+          ]
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "expiresAt"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "authenticated"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "clientId"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "clientId"
+          ]
+        }
+      }
+    },
+    "Access": {
+      "type": "object",
+      "properties": {
+        "scopes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Scope"
+          },
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "timestamp",
+              "direction",
+              "sender",
+              "conversation",
+              "body"
+            ]
+          },
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "until": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "senderRestriction": {
+          "type": "string",
+          "enum": [
+            "all_eligible",
+            "allowlist",
+            "none"
+          ]
+        },
+        "approvalMode": {
+          "type": "string",
+          "enum": [
+            "device",
+            "disabled",
+            "unattended"
+          ]
+        }
+      },
+      "required": [
+        "scopes",
+        "fields",
+        "from",
+        "until",
+        "expiresAt",
+        "revision",
+        "senderRestriction",
+        "approvalMode"
+      ],
+      "additionalProperties": false
+    },
+    "Message": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "incoming",
+            "outgoing"
+          ]
+        },
+        "senderId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 64000
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Sender": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "phone",
+            "alphanumeric",
+            "short_code",
+            "unknown"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "Conversation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "senderId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "latestAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "MessagePage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Message"
+          },
+          "maxItems": 50
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "additionalProperties": false
+    },
+    "SenderPage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Sender"
+          },
+          "maxItems": 50
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "additionalProperties": false
+    },
+    "ConversationPage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Conversation"
+          },
+          "maxItems": 50
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "additionalProperties": false
+    },
+    "Draft": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending_approval",
+            "approved",
+            "dispatching",
+            "submitted",
+            "failed",
+            "outcome_unknown",
+            "expired",
+            "cancelled"
+          ]
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "actionId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "expiresAt"
+      ],
+      "additionalProperties": false
+    },
+    "Send": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "draftId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "dispatching",
+            "submitted",
+            "failed",
+            "outcome_unknown"
+          ]
+        },
+        "acceptedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "errorCode": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z_]+$",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "id",
+        "draftId",
+        "state",
+        "acceptedAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z_]+$",
+              "maxLength": 80
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "requestId": {
+              "type": "string",
+              "pattern": "^req_[A-Za-z0-9_-]{5,80}$"
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "details": {
+              "type": "object",
+              "properties": {
+                "permission": {
+                  "type": "string",
+                  "enum": [
+                    "READ_SMS",
+                    "SEND_SMS"
+                  ]
+                },
+                "draftId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "actionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "retryAfterSeconds": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3600
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "code",
+            "message",
+            "retryable"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,267 @@
+{
+  "@@locale": "en",
+  "appName": "AndHub SMS",
+  "home": "Home",
+  "apps": "Apps",
+  "activity": "Activity",
+  "settings": "Settings",
+  "retry": "Try again",
+  "refresh": "Refresh",
+  "cancel": "Cancel",
+  "close": "Close",
+  "permissions": "Device permissions",
+  "onboarding": "Getting started",
+  "onboardingIntro": "AndHub lets you choose which apps can read SMS data. This preview uses built-in samples so you can try pairing and access controls without opening your inbox.",
+  "onboardingFlow": "Pair an app, review what it can see, then resume sharing when you’re ready.",
+  "permissionSummary": "Sample data available",
+  "permissionExplanation": "The preview needs no SMS or contacts permission. Real inbox reading and sending are unavailable in this build.",
+  "readTrialTitle": "SMS read trial",
+  "readTrialIntro": "Check one synthetic incoming SMS. Arm the trial, verify that the message is absent, then send the displayed marker to this phone as a plain SMS. The check shows only the outcome.",
+  "readTrialPermissionRequired": "SMS read permission required. No inbox query ran.",
+  "readTrialUnarmed": "Ready to arm a synthetic SMS check.",
+  "readTrialArmed": "Synthetic SMS check armed.",
+  "readTrialAbsent": "Synthetic SMS absent.",
+  "readTrialMatched": "Synthetic SMS matched.",
+  "readTrialDuplicate": "More than one matching synthetic SMS was returned.",
+  "readTrialUnavailable": "SMS read trial unavailable.",
+  "readTrialRequestPermission": "Request SMS read permission",
+  "readTrialArm": "Arm synthetic SMS check",
+  "readTrialVerify": "Verify synthetic SMS",
+  "readTrialRefresh": "Refresh trial status",
+  "readSms": "Read SMS",
+  "sendSms": "Send SMS",
+  "contacts": "Contacts",
+  "notRequested": "Permission not requested",
+  "androidRequired": "Android required",
+  "androidRequiredDetail": "The local SMS preview is available on Android.",
+  "nativeLoading": "Opening local core",
+  "nativeUnavailable": "Local core unavailable",
+  "storageUnavailable": "Local settings unavailable",
+  "keystoreUnavailable": "Android Keystore unavailable",
+  "unlockAndRetry": "Unlock the device and try again.",
+  "setupDetail": "Practice sharing with built-in SMS samples.",
+  "sampleOnly": "Synthetic data only",
+  "accessPaused": "Access paused",
+  "accessActive": "Access active",
+  "accessUnavailable": "Local access settings unavailable",
+  "accessLocked": "Sharing blocked while locked",
+  "accessBlocked": "Sharing unavailable",
+  "resume": "Resume access",
+  "pause": "Pause all access",
+  "sharingPausedDetail": "Pausing blocks new reads and closes the local preview. Pairings stay saved.",
+  "sharingActiveDetail": "Only paired apps with an unexpired grant can read their allowed samples.",
+  "sharingUnavailableDetail": "Unlock Android or retry local settings before sharing.",
+  "sampleAppAccess": "Sample app access",
+  "appListIntro": "Choose a sample app to see and manage its access.",
+  "expenses": "Expenses",
+  "reconciliation": "Reconciliation",
+  "unpaired": "Unpaired",
+  "expired": "Pairing expired",
+  "metadata": "Metadata access",
+  "transactions": "Transaction metadata access",
+  "metadataDetail": "Incoming sample dates and direction from this sender. Protected content is excluded.",
+  "transactionsDetail": "Incoming sample dates and direction from verified synthetic transaction fixtures for this sender.",
+  "androidPaired": "Android app paired",
+  "simulatedPairing": "Simulated app paired",
+  "allowedSender": "Allowed sender {sender}",
+  "expiresAt": "Expires at {date}",
+  "sampleWindow": "Scope is limited to the built-in sample history.",
+  "pairingDuration": "A sample pairing expires after 30 minutes.",
+  "pairMetadata": "Pair metadata",
+  "pairTransactions": "Pair transactions",
+  "reviewAndroidApp": "Review Android app",
+  "reviewAccess": "Review access",
+  "allowAccess": "Allow access",
+  "pairAndroidMetadata": "Pair Android metadata",
+  "pairAndroidTransactions": "Pair Android transactions",
+  "signingCertificate": "Signing certificate SHA-256",
+  "androidReviewUnavailable": "Android app review unavailable.",
+  "installSample": "Install the matching sample app first.",
+  "rotate": "Rotate pairing",
+  "rotateTitle": "Rotate this pairing?",
+  "rotateDetail": "Existing credentials and cursors are invalidated. The grant and expiration stay the same.",
+  "revoke": "Revoke access",
+  "revokeTitle": "Revoke this app’s access?",
+  "revokeDetail": "The app will lose its grant. Any copies it already received may remain with the app.",
+  "revokeAll": "Revoke all pairings",
+  "revokeAllTitle": "Revoke all pairings?",
+  "revokeAllDetail": "Sharing will pause and every sample pairing will be removed. Apps must pair again to regain access.",
+  "revokeAllConfirm": "Revoke all",
+  "revokeOneConfirm": "Revoke pairing",
+  "checkAccess": "Check access",
+  "demoPaused": "Demo paused",
+  "demoRunning": "Demo running",
+  "demoHelp": "Use the built-in sample inbox counter.",
+  "startDemo": "Start demo",
+  "pauseDemo": "Pause demo",
+  "sampleCount": "{count, plural, one{1 sample message available.} other{{count} sample messages available.}}",
+  "localSampleCount": "{count, plural, one{1 sample message available on this device.} other{{count} sample messages available on this device.}}",
+  "pairCount": "{count, plural, =0{No current pairings} one{1 current pairing} other{{count} current pairings}}",
+  "accessDeniedUnpaired": "Access denied. Pair this sample app first.",
+  "accessDeniedExpired": "Access denied. The pairing expired.",
+  "accessDeniedPaused": "Access denied. All sample app access is paused.",
+  "accessDeniedLocked": "Access denied. Unlock Android and try again.",
+  "accessDeniedPolicy": "Access denied by local policy.",
+  "recentActivity": "Recent activity",
+  "activityEmpty": "No recorded activity in this session.",
+  "activityIntro": "The latest 64 access events are kept in memory until this process stops.",
+  "allEvents": "All events",
+  "accessEvents": "Access changes",
+  "readEvents": "Reads",
+  "eventPaired": "{app} paired",
+  "eventRotated": "{app} pairing rotated",
+  "eventRevoked": "{app} access revoked",
+  "eventPaused": "All access paused",
+  "eventResumed": "Access resumed",
+  "eventReadAllowed": "{app} read allowed",
+  "eventReadDenied": "{app} read denied",
+  "eventRevokedAll": "All pairings revoked",
+  "defaultClient": "Sample app",
+  "sendHistory": "SMS actions",
+  "sendHistoryDetail": "Send review and history require the native approval and delivery journal. This preview supports reads.",
+  "connectionSettings": "Connections",
+  "connectionDetail": "Native app access, localhost preview and connection help.",
+  "privacy": "Privacy",
+  "privacyDetail": "The preview keeps pairing settings on this device. The original SMS inbox is untouched. Local activity contains app labels and outcomes only. A client can keep copies of data it receives.",
+  "diagnostics": "Diagnostics",
+  "diagnosticsDetail": "Review platform access and troubleshoot sample pairings.",
+  "about": "About",
+  "buildVersion": "Version {version}",
+  "aboutDetail": "An open-source SMS gateway in development.",
+  "aboutLicense": "Apache-2.0 is proposed for the first release.",
+  "aboutReport": "For private security reports, use the project’s SECURITY.md guidance.",
+  "nativeAndroid": "Android app integration",
+  "nativeAndroidDetail": "Verified Android samples can connect on this device through Android IPC. No network connection is required.",
+  "nativeAndroidUnavailable": "Pairing installed Android samples is unavailable in this build.",
+  "previewOff": "Local HTTP preview off",
+  "previewUnavailable": "The local HTTP preview is available in Android debug builds.",
+  "localhostDetail": "REST and MCP share one authenticated session on Android IPv4 localhost.",
+  "networkExposure": "Network exposure",
+  "onlyLoopback": "This build exposes the preview on localhost only. LAN and remote access are unavailable.",
+  "connectionInstructions": "Pair a simulated sample app and resume access. From the app’s page, start Local HTTP preview and leave the owner screen open. A desktop client needs a separately configured local ADB forward.",
+  "credentialHelp": "Enter the temporary bearer in a trusted local client. The credential clears when this preview stops.",
+  "pinNote": "Keep the localhost screen open for up to three minutes.",
+  "sessionExpires": "Preview expires at {time}",
+  "startPreview": "Start HTTP preview",
+  "startingPreview": "Starting preview",
+  "previewRunning": "HTTP preview running",
+  "stopPreview": "Stop HTTP preview",
+  "localPreview": "Local HTTP preview",
+  "previewBindError": "The localhost port is unavailable.",
+  "previewGrantError": "Renew this sample pairing before starting.",
+  "previewPausedError": "Resume access and unlock the device.",
+  "previewStartError": "The local HTTP preview could not start.",
+  "checkPreview": "Check preview access",
+  "previewCheckPassed": "The preview credential and read grant are active.",
+  "previewCheckFailed": "The preview check failed. Check the session, pairing and request limit.",
+  "previewStopped": "Preview stopped",
+  "previewExpired": "Preview expired",
+  "previewSampleName": "{app} sample data",
+  "openAppToStart": "Open a simulated pairing from Apps to start the preview.",
+  "restExplorer": "REST endpoint explorer",
+  "mcpExplorer": "MCP tool explorer",
+  "explorerDetail": "Read-only operations from this build. Examples use synthetic data. A running preview and its bearer are required to call them.",
+  "catalogEmpty": "Local operations unavailable.",
+  "restVersion": "REST v1",
+  "mcpVersion": "Streamable HTTP 2025-11-25",
+  "endpointStatus": "Service status",
+  "endpointPermissions": "Permission status",
+  "endpointClient": "Current client",
+  "endpointAccess": "Effective grant",
+  "endpointList": "Message list",
+  "endpointMessage": "Message detail",
+  "explorerScope": "Sample read grant required",
+  "exampleRequest": "Request example",
+  "filtered": "No activity matches this filter.",
+  "@allowedSender": {
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      }
+    }
+  },
+  "@expiresAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@sampleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@localSampleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pairCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@eventPaired": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@eventRotated": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@eventRevoked": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@eventReadAllowed": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@eventReadDenied": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@buildVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "@sessionExpires": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@previewSampleName": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  }
+}

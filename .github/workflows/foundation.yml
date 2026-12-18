@@ -1,0 +1,51 @@
+name: Foundation
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
+      - name: Install Android build inputs
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
+      - name: Prepare pinned Flutter SDK
+        run: |
+          git clone --quiet --depth 1 --branch 3.50.3 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = 493b58a7f990b9f69491a0116208c713946ece77
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$RUNNER_TEMP/flutter" "$ANDROID_HOME" > android/local.properties
+          chmod +x android/gradlew
+      - name: Analyze and test Flutter
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+          dart format --output=none --set-exit-if-changed lib/main.dart lib/owner/owner_page.dart lib/owner/owner_session.dart lib/owner/owner_widgets.dart lib/owner/access_page.dart lib/owner/management_pages.dart lib/owner/explorer_page.dart lib/owner/loopback_page.dart pigeons test
+          dart run pigeon --input pigeons/owner_foundation.dart
+          git diff --exit-code -- lib/owner/owner_foundation.g.dart android/app/src/main/kotlin/com/example/andhub_sms/owner/OwnerFoundation.g.kt
+          flutter analyze --no-pub
+          flutter test --no-pub test
+      - name: Build and test Android foundation
+        working-directory: android
+        run: |
+          echo '497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check
+          ./gradlew --console=plain :core:test :platform:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:processReleaseMainManifest :app:compileReleaseKotlin :ipc-sample:assembleDebug -Ptarget-platform=android-x64
+      - name: Verify manifests and dependency locks
+        run: |
+          python3 tool/check_foundation_manifests.py
+          locks=(pubspec.lock android/{core,platform,app,ipc-contract,ipc-sdk,ipc-sample}/gradle.lockfile)
+          git ls-files --error-unmatch "${locks[@]}"
+          git diff --exit-code -- "${locks[@]}"

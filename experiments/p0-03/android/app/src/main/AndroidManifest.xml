@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="org.andhub.feasibility.interop.client" />
+        <package android:name="org.andhub.feasibility.interop.client.unknown" />
+    </queries>
+    <application
+        android:name="${applicationName}"
+        android:allowBackup="false"
+        android:label="AndHub interop lab">
+        <activity
+            android:name=".OwnerActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".LabReadService" android:exported="true" />
+        <meta-data android:name="flutterEmbedding" android:value="2" />
+    </application>
+</manifest>

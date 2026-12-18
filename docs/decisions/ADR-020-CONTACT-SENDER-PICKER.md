@@ -1,0 +1,11 @@
+# ADR 020 · Contact and sender selection
+
+**Status** — Owner-authorized inbox query trial. Production distribution remains gated.
+
+Use Android 17's session contact picker when available. It supports name search, multi-selection and specific phone data items under a temporary URI grant. On Android 16 and earlier, the documented legacy pick intent selects one typed item. AndHub's owner-only browser on these versions requests `READ_CONTACTS` when the owner taps **Browse contacts**. Manual entry remains available during denial or revocation. Keep the permission in the opt-in inbox query manifest. [Android 17 Contact Picker](https://developer.android.com/about/versions/17/features/contact-picker) · [Android common intents](https://developer.android.com/guide/components/intents-common#Contacts)
+
+The private owner bridge queries contact names and retrieves phone rows for the contact opened by the owner. Android 17 sessions return only selected phone rows. The review holds names, labels and raw values in memory and identifies the exact approved address. Persist the canonical SMS sender addresses only. A directory update never changes an existing grant. The same sender normalization used by SMS queries collapses Ethiopian local and international representations, preserves numeric short codes, and retains exact sender IDs. The native approval boundary validates the addresses and applies the existing scope and proposal checks.
+
+Request the Android 17 picker opt-in explicitly while targeting API 36. Validate that the returned URI uses the session provider and pass any Android profile qualifier through to the `ContentResolver` so Android can enforce the original URI grant. Some contact editors add visual grouping to short codes. Treat a sequence of two to six digits separated only by spaces as a short code. Keep every digit, including leading zeros, and show the original display value in the review.
+
+Verify the two picker paths, exact number selection, duplicate normalization, denied/revoked permission fallback and policy enforcement with a separately signed sample. The candidate retains the exact-message trial source documented in ADR 018. An unavailable picker leaves manual entry available.

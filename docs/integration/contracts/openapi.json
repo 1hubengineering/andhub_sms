@@ -1,0 +1,1839 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AndHub SMS API",
+    "version": "1.0.0-draft",
+    "description": "Planning contract. Loopback REST and P1 send operations depend on release gates."
+  },
+  "servers": [
+    {
+      "url": "https://127.0.0.1:8787",
+      "description": "Gated live loopback candidate with a paired, verified TLS server identity. The example port is a placeholder."
+    },
+    {
+      "url": "http://127.0.0.1:8787",
+      "description": "Synthetic development fixtures only. Never use live SMS or a live credential on this socket."
+    }
+  ],
+  "security": [
+    {
+      "deviceBearer": []
+    }
+  ],
+  "paths": {
+    "/v1/status": {
+      "get": {
+        "operationId": "getStatus",
+        "summary": "View caller-filtered capability and service state.",
+        "x-required-scopes": [
+          "status:read"
+        ],
+        "x-required-os-permissions": [],
+        "x-rate-bucket": "read",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/Status"
+                },
+                "example": {
+                  "apiMajor": 1,
+                  "platform": "android",
+                  "state": "running",
+                  "features": [
+                    "sms_read",
+                    "sms_search",
+                    "conversations"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/permissions": {
+      "get": {
+        "operationId": "getPermissionStatus",
+        "summary": "View relevant device permission state.",
+        "x-required-scopes": [
+          "permissions:read"
+        ],
+        "x-required-os-permissions": [],
+        "x-rate-bucket": "read",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_permission_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/PermissionStatus"
+                },
+                "example": {
+                  "permissions": [
+                    {
+                      "name": "READ_SMS",
+                      "state": "granted"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/client": {
+      "get": {
+        "operationId": "getCurrentClient",
+        "summary": "Read this connected client's safe details.",
+        "x-required-scopes": [
+          "client:read"
+        ],
+        "x-required-os-permissions": [],
+        "x-rate-bucket": "read",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_current_client",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/CurrentClient"
+                },
+                "example": {
+                  "clientId": "66666666-6666-4666-8666-666666666666",
+                  "kind": "authenticated",
+                  "expiresAt": "2026-12-01T00:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/access": {
+      "get": {
+        "operationId": "getAccess",
+        "summary": "Discover this connected client's current access envelope.",
+        "x-required-scopes": [
+          "scopes:read"
+        ],
+        "x-required-os-permissions": [],
+        "x-rate-bucket": "read",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_access",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/Access"
+                },
+                "example": {
+                  "scopes": [
+                    "status:read",
+                    "messages:read",
+                    "scopes:read"
+                  ],
+                  "fields": [
+                    "timestamp",
+                    "direction",
+                    "sender",
+                    "conversation",
+                    "body"
+                  ],
+                  "from": "2026-11-01T00:00:00Z",
+                  "until": "2026-11-08T00:00:00Z",
+                  "expiresAt": "2026-12-01T00:00:00Z",
+                  "revision": "policy_r5d2",
+                  "senderRestriction": "allowlist",
+                  "approvalMode": "disabled"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/senders": {
+      "get": {
+        "operationId": "listSenders",
+        "summary": "List visible sender identities from authorized messages in the window.",
+        "x-required-scopes": [
+          "senders:read"
+        ],
+        "x-required-os-permissions": [
+          "READ_SMS"
+        ],
+        "x-rate-bucket": "read",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_list_senders",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "example": "2026-11-01T00:00:00Z"
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "example": "2026-11-08T00:00:00Z"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 25
+            },
+            "example": 10
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/SenderPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "22222222-2222-4222-8222-222222222222",
+                      "kind": "alphanumeric",
+                      "label": "Fixture Merchant"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "501": {
+            "$ref": "#/components/responses/Error501"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/messages": {
+      "get": {
+        "operationId": "listMessages",
+        "summary": "List authorized completed SMS in the requested time window.",
+        "x-required-scopes": [
+          "messages:read"
+        ],
+        "x-required-os-permissions": [
+          "READ_SMS"
+        ],
+        "x-rate-bucket": "read",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_list_messages",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "example": "2026-11-01T00:00:00Z"
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "example": "2026-11-08T00:00:00Z"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 25
+            },
+            "example": 25
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "incoming",
+                "outgoing"
+              ]
+            }
+          },
+          {
+            "name": "senderIds",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 10,
+              "uniqueItems": true
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "timestamp",
+                  "direction",
+                  "sender",
+                  "conversation",
+                  "body"
+                ]
+              },
+              "maxItems": 5,
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "example": [
+              "timestamp",
+              "direction",
+              "sender",
+              "conversation",
+              "body"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/MessagePage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": "2026-11-02T09:05:00Z",
+                      "direction": "incoming",
+                      "senderId": "22222222-2222-4222-8222-222222222222",
+                      "conversationId": "33333333-3333-4333-8333-333333333333",
+                      "body": "Fixture Merchant receipt ETB 125 reference DEMO-01"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "501": {
+            "$ref": "#/components/responses/Error501"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/messages/search": {
+      "post": {
+        "operationId": "searchMessages",
+        "summary": "Search authorized readable body fields by bounded literal text.",
+        "x-required-scopes": [
+          "messages:read"
+        ],
+        "x-required-os-permissions": [
+          "READ_SMS"
+        ],
+        "x-rate-bucket": "search",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_search_messages",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/MessagePage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": "2026-11-02T09:05:00Z",
+                      "direction": "incoming",
+                      "senderId": "22222222-2222-4222-8222-222222222222",
+                      "conversationId": "33333333-3333-4333-8333-333333333333",
+                      "body": "Fixture Merchant receipt ETB 125 reference DEMO-01"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "501": {
+            "$ref": "#/components/responses/Error501"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./schemas.json#/$defs/SearchInput"
+              },
+              "example": {
+                "from": "2026-11-01T00:00:00Z",
+                "until": "2026-11-08T00:00:00Z",
+                "fields": [
+                  "timestamp",
+                  "direction",
+                  "sender",
+                  "conversation",
+                  "body"
+                ],
+                "limit": 25,
+                "query": "DEMO-01"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/messages/{messageId}": {
+      "get": {
+        "operationId": "getMessage",
+        "summary": "Fetch one visible SMS by opaque message ID.",
+        "x-required-scopes": [
+          "messages:read"
+        ],
+        "x-required-os-permissions": [
+          "READ_SMS"
+        ],
+        "x-rate-bucket": "read",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_get_message",
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./schemas.json#/$defs/MessageId"
+            },
+            "example": "11111111-1111-4111-8111-111111111111"
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "timestamp",
+                  "direction",
+                  "sender",
+                  "conversation",
+                  "body"
+                ]
+              },
+              "maxItems": 5,
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "example": [
+              "timestamp",
+              "direction",
+              "sender",
+              "conversation",
+              "body"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/Message"
+                },
+                "example": {
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "timestamp": "2026-11-02T09:05:00Z",
+                  "direction": "incoming",
+                  "senderId": "22222222-2222-4222-8222-222222222222",
+                  "conversationId": "33333333-3333-4333-8333-333333333333",
+                  "body": "Fixture Merchant receipt ETB 125 reference DEMO-01"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "501": {
+            "$ref": "#/components/responses/Error501"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/conversations": {
+      "get": {
+        "operationId": "listConversations",
+        "summary": "List conversations derived from visible SMS only.",
+        "x-required-scopes": [
+          "conversations:read",
+          "messages:read"
+        ],
+        "x-required-os-permissions": [
+          "READ_SMS"
+        ],
+        "x-rate-bucket": "read",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_list_conversations",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "example": "2026-11-01T00:00:00Z"
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "example": "2026-11-08T00:00:00Z"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 25
+            },
+            "example": 10
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "senderIds",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 10,
+              "uniqueItems": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/ConversationPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "33333333-3333-4333-8333-333333333333",
+                      "senderId": "22222222-2222-4222-8222-222222222222",
+                      "latestAt": "2026-11-02T09:05:00Z"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "501": {
+            "$ref": "#/components/responses/Error501"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/messages": {
+      "get": {
+        "operationId": "listConversationMessages",
+        "summary": "Get a page of visible SMS for one conversation.",
+        "x-required-scopes": [
+          "conversations:read",
+          "messages:read"
+        ],
+        "x-required-os-permissions": [
+          "READ_SMS"
+        ],
+        "x-rate-bucket": "read",
+        "x-release-gate": "gated-loopback",
+        "x-mcp-tool": "sms_list_conversation_messages",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./schemas.json#/$defs/MessageId"
+            },
+            "example": "33333333-3333-4333-8333-333333333333"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "example": "2026-11-01T00:00:00Z"
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "Z$"
+            },
+            "example": "2026-11-08T00:00:00Z"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 25
+            },
+            "example": 25
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 512,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "incoming",
+                "outgoing"
+              ]
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "timestamp",
+                  "direction",
+                  "sender",
+                  "conversation",
+                  "body"
+                ]
+              },
+              "maxItems": 5,
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "example": [
+              "timestamp",
+              "direction",
+              "sender",
+              "conversation",
+              "body"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/MessagePage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "11111111-1111-4111-8111-111111111111",
+                      "timestamp": "2026-11-02T09:05:00Z",
+                      "direction": "incoming",
+                      "senderId": "22222222-2222-4222-8222-222222222222",
+                      "conversationId": "33333333-3333-4333-8333-333333333333",
+                      "body": "Fixture Merchant receipt ETB 125 reference DEMO-01"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "501": {
+            "$ref": "#/components/responses/Error501"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/drafts": {
+      "post": {
+        "operationId": "prepareDraft",
+        "summary": "Create immutable outgoing draft for owner review. Replies also require messages:read and READ_SMS.",
+        "x-required-scopes": [
+          "drafts:write"
+        ],
+        "x-required-os-permissions": [
+          "SEND_SMS"
+        ],
+        "x-rate-bucket": "draft",
+        "x-release-gate": "P1-send",
+        "x-mcp-tool": "sms_prepare_draft",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "./schemas.json#/$defs/IdempotencyKey"
+            },
+            "example": "77777777-7777-4777-8777-777777777777"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching idempotent replay returns the same draft and its current state.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/Draft"
+                },
+                "example": {
+                  "id": "44444444-4444-4444-8444-444444444444",
+                  "state": "pending_approval",
+                  "expiresAt": "2026-11-02T10:15:00Z"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New draft created.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/Draft"
+                },
+                "example": {
+                  "id": "44444444-4444-4444-8444-444444444444",
+                  "state": "pending_approval",
+                  "expiresAt": "2026-11-02T10:15:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "501": {
+            "$ref": "#/components/responses/Error501"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./schemas.json#/$defs/DraftInput"
+              },
+              "example": {
+                "replyToMessageId": "99999999-9999-4999-8999-999999999999",
+                "body": "SYNTHETIC FIXTURE. Your report is ready."
+              }
+            }
+          }
+        },
+        "x-conditional-prerequisites": {
+          "reply": {
+            "scope": "messages:read",
+            "osPermission": "READ_SMS"
+          }
+        }
+      }
+    },
+    "/v1/drafts/{draftId}": {
+      "get": {
+        "operationId": "getDraft",
+        "summary": "Get safe state for this client's draft, with no body or recipient.",
+        "x-required-scopes": [
+          "drafts:write"
+        ],
+        "x-required-os-permissions": [],
+        "x-rate-bucket": "read",
+        "x-release-gate": "P1-send",
+        "x-mcp-tool": "sms_get_draft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./schemas.json#/$defs/DraftId"
+            },
+            "example": "44444444-4444-4444-8444-444444444444"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/Draft"
+                },
+                "example": {
+                  "id": "44444444-4444-4444-8444-444444444444",
+                  "state": "pending_approval",
+                  "expiresAt": "2026-11-02T10:15:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    },
+    "/v1/drafts/{draftId}/send": {
+      "post": {
+        "operationId": "sendDraft",
+        "summary": "Submit the exact device-approved draft. Replays return the existing action.",
+        "x-required-scopes": [
+          "sms:send"
+        ],
+        "x-required-os-permissions": [
+          "SEND_SMS"
+        ],
+        "x-rate-bucket": "send",
+        "x-release-gate": "P1-send",
+        "x-mcp-tool": "sms_send_draft",
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./schemas.json#/$defs/DraftId"
+            },
+            "example": "44444444-4444-4444-8444-444444444444"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "./schemas.json#/$defs/IdempotencyKey"
+            },
+            "example": "88888888-8888-4888-8888-888888888888"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing dispatch record, with no repeated submission.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/Send"
+                },
+                "example": {
+                  "id": "55555555-5555-4555-8555-555555555555",
+                  "draftId": "44444444-4444-4444-8444-444444444444",
+                  "state": "submitted",
+                  "acceptedAt": "2026-11-02T10:03:00Z",
+                  "updatedAt": "2026-11-02T10:04:00Z"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "New unique dispatch record accepted.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/Send"
+                },
+                "example": {
+                  "id": "55555555-5555-4555-8555-555555555555",
+                  "draftId": "44444444-4444-4444-8444-444444444444",
+                  "state": "dispatching",
+                  "acceptedAt": "2026-11-02T10:03:00Z",
+                  "updatedAt": "2026-11-02T10:03:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "501": {
+            "$ref": "#/components/responses/Error501"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        },
+        "x-conditional-prerequisites": {
+          "undispatchedReply": {
+            "scope": "messages:read",
+            "osPermission": "READ_SMS"
+          }
+        }
+      }
+    },
+    "/v1/sends/{actionId}": {
+      "get": {
+        "operationId": "getSend",
+        "summary": "Fetch the safe outcome of a previously accepted action.",
+        "x-required-scopes": [
+          "sends:read"
+        ],
+        "x-required-os-permissions": [],
+        "x-rate-bucket": "read",
+        "x-release-gate": "P1-send",
+        "x-mcp-tool": "sms_send_status",
+        "parameters": [
+          {
+            "name": "actionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "./schemas.json#/$defs/ActionId"
+            },
+            "example": "55555555-5555-4555-8555-555555555555"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./schemas.json#/$defs/Send"
+                },
+                "example": {
+                  "id": "55555555-5555-4555-8555-555555555555",
+                  "draftId": "44444444-4444-4444-8444-444444444444",
+                  "state": "outcome_unknown",
+                  "acceptedAt": "2026-11-02T10:03:00Z",
+                  "updatedAt": "2026-11-02T10:05:00Z",
+                  "errorCode": "SEND_OUTCOME_UNKNOWN"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error504"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "deviceBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Per-device, per-connection opaque credential. Use only a disposable fixture credential with the synthetic listener. Live connections require a verified paired server identity. Optional customer gateway authorization is a separate profile."
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "The request is invalid.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "INVALID_REQUEST",
+                "message": "The request is invalid.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Credential unavailable or invalid.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          },
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "Bearer realm=\"andhub-sms\""
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "INVALID_CREDENTIAL",
+                "message": "Credential unavailable or invalid.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "Access denied.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "ACCESS_DENIED",
+                "message": "Access denied.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Resource not found.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "NOT_FOUND",
+                "message": "Resource not found.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Device owner approval is required.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "ACTION_APPROVAL_REQUIRED",
+                "message": "Device owner approval is required.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "Request exceeds the input limit.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "PAYLOAD_TOO_LARGE",
+                "message": "Request exceeds the input limit.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      },
+      "Error415": {
+        "description": "The media type is unsupported.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "UNSUPPORTED_MEDIA_TYPE",
+                "message": "The media type is unsupported.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      },
+      "Error429": {
+        "description": "A rate limit applies.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          },
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "example": 15
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "RATE_LIMITED",
+                "message": "A rate limit applies.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": true,
+                "details": {
+                  "retryAfterSeconds": 15
+                }
+              }
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "The service encountered an error.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "The service encountered an error.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      },
+      "Error501": {
+        "description": "This platform does not provide the requested feature.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "UNSUPPORTED_PLATFORM",
+                "message": "This platform does not provide the requested feature.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      },
+      "Error503": {
+        "description": "The service is busy.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "SERVICE_BUSY",
+                "message": "The service is busy.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": true
+              }
+            }
+          }
+        }
+      },
+      "Error504": {
+        "description": "The request deadline expired.",
+        "headers": {
+          "Cache-Control": {
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./schemas.json#/$defs/Error"
+            },
+            "example": {
+              "error": {
+                "code": "DEADLINE_EXCEEDED",
+                "message": "The request deadline expired.",
+                "requestId": "req_Kn5Z1Hp4j",
+                "retryable": false
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
