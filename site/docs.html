@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="How to set up and use AndHub SMS on Android.">
+  <meta name="description" content="Set up your SMS inbox, control what connected apps can read or send, review receipts in Expenses, and export selected messages.">
   <title>Documentation · AndHub SMS</title>
   <link rel="icon" href="assets/andhub-mark.png">
   <link rel="stylesheet" href="styles.css">
@@ -15,17 +15,31 @@
     <nav aria-label="Main"><a href="docs.html" aria-current="page">Docs</a><a href="releases.html">Release notes</a><a href="resources.html">Resources</a></nav>
   </header>
   <main id="main" class="layout subpage">
-    <div class="page-heading"><h1>Documentation</h1><p>Set up your inbox and use the tools built into AndHub SMS.</p></div>
+    <div class="page-heading"><h1>Documentation</h1><p>Set up your SMS inbox, manage access for connected apps, and use built-in Expenses and Search &amp; Export.</p></div>
     <div class="guide">
       <nav class="toc" aria-label="On this page">
-        <a href="#setup">Set up SMS</a><a href="#inbox">Use your inbox</a><a href="#expenses">Review receipts</a><a href="#export">Search and export</a><a href="#access">Manage access</a>
+        <a href="#setup">Set up SMS</a><a href="#inbox">Use your inbox</a><a href="#access">Connect Android apps</a><a href="#expenses">Review receipts</a><a href="#export">Search and export</a>
       </nav>
       <div class="prose">
         <section id="setup"><h2>Set up SMS</h2><p>Open AndHub and tap <strong>Allow SMS access</strong> when prompted to load your conversations. Contacts access is optional and lets AndHub display names for matching numbers.</p><p>Keep your current SMS app as default if you want it to handle incoming notifications. To have AndHub receive messages and notify you directly, make it your default SMS app and allow notifications. You can change the default later from Settings.</p></section>
         <section id="inbox"><h2>Use your inbox</h2><p>Tap a conversation to open its thread, or start a new message from Home. The composer lets you pick the sending SIM. Use Search for messages by text and to narrow your results with filters.</p></section>
-        <section id="expenses"><h2>Review receipts</h2><p>Open <strong>Apps → Expenses</strong>. Recognized CBE and Telebirr receipts contribute to debit and credit totals. Open a transaction to see the available details and the original receipt. Review unfamiliar formats before using them in totals.</p></section>
-        <section id="export"><h2>Search and export</h2><p>Open <strong>Apps → Search &amp; Export</strong>. Choose senders, keywords, direction, dates, or SIMs. Regex is available for advanced keyword matching. Select the results and fields you want, then review the JSON preview. Copy JSON or save a JSON, CSV, or Excel file.</p></section>
-        <section id="access"><h2>Manage access</h2><p>Use AndHub Settings to manage connected Android apps and pause or remove their access. Use Android’s App permissions to manage AndHub’s SMS, Contacts, and notification permissions.</p></section>
+        <section id="access">
+          <h2>Connect Android apps</h2>
+          <p>Open <strong>Apps</strong> in AndHub to connect a supported Android app and review its permissions. For read access, choose which senders, dates, SIMs, and message fields it can see.</p>
+          <p>Send access is a separate choice. If enabled, the app can send directly to the recipients you approve using just the SIMs you approve. You can change or remove a connection in AndHub and pause all connected app access in Settings.</p>
+          <p>The separately installed Expenses companion is an example of a supported Android app. Built-in Expenses opens directly inside AndHub using your existing SMS permission.</p>
+        </section>
+        <section id="expenses">
+          <h2>Review receipts in Expenses</h2>
+          <p>Open <strong>Apps → Expenses</strong> and choose a date range to see credits, debits, and net change from recognized CBE and Telebirr receipts. You can review what came in and went out without adding up individual texts.</p>
+          <p>Tap a transaction to see the available details, such as who sent or received it, fees, balance, and reference. Expand the original SMS to check the details against the receipt. Unrecognized formats stay out of the totals and appear under <strong>Needs review</strong>.</p>
+        </section>
+        <section id="export">
+          <h2>Search and export messages</h2>
+          <p>Open <strong>Apps → Search &amp; Export</strong>. Filter by sender, keyword, incoming or outgoing direction, date range, or SIM. Turn on the optional regex setting to match a text pattern, such as the format of a receipt reference.</p>
+          <p>Select individual results or all matches, choose the fields you want, and check the JSON preview. You can include eligible full message text. AndHub excludes protected messages from search results and exports.</p>
+          <p>Copy JSON to use in another tool, or save a JSON, CSV, or Excel file for your records or spreadsheet analysis.</p>
+        </section>
       </div>
     </div>
   </main>
