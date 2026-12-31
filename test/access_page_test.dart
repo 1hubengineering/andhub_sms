@@ -37,10 +37,9 @@ void main() {
     SampleAccess status() => SampleAccess(
       paused: true,
       clients: [
-        SamplePairing(client: SampleClient.expenses, sender: 'DEMO-EXPENSES'),
         SamplePairing(
-          client: SampleClient.reconciliation,
-          sender: 'DEMO-RECONCILIATION',
+          client: SampleClient.expenses,
+          sender: 'DEMO-EXPENSES',
           preset: preset,
           expiresAt: preset == null ? null : expiry.millisecondsSinceEpoch,
         ),
@@ -55,10 +54,7 @@ void main() {
     messenger.setMockDecodedMessageHandler<Object?>(
       const BasicMessageChannel('$_prefix.pairSample', codec),
       (request) async {
-        expect(request, [
-          SampleClient.reconciliation,
-          SamplePreset.transactions,
-        ]);
+        expect(request, [SampleClient.expenses, SamplePreset.transactions]);
         preset = SamplePreset.transactions;
         return [status()];
       },
@@ -66,15 +62,14 @@ void main() {
     messenger.setMockDecodedMessageHandler<Object?>(
       const BasicMessageChannel('$_prefix.probeSample', codec),
       (request) async {
-        expect(request, [SampleClient.reconciliation]);
+        expect(request, [SampleClient.expenses]);
         return [SampleProbe(denial: SampleDenial.paused)];
       },
     );
 
     await _mountAccess(tester);
     expect(find.bySemanticsLabel('Resume access'), findsOneWidget);
-    await tester.tap(find.text('Reconciliation'));
-    await tester.pumpAndSettle();
+    expect(find.text('Reconciliation'), findsNothing);
     await tester.ensureVisible(find.text('Pair transactions'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pair transactions'));
@@ -83,7 +78,7 @@ void main() {
     await tester.tap(find.text('Allow access'));
     await tester.pumpAndSettle();
     expect(find.text('Transaction metadata access'), findsOneWidget);
-    expect(find.text('Allowed sender DEMO-RECONCILIATION'), findsOneWidget);
+    expect(find.text('Allowed sender DEMO-EXPENSES'), findsOneWidget);
     await tester.ensureVisible(find.bySemanticsLabel('Check access'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Check access'));
@@ -91,15 +86,6 @@ void main() {
     expect(
       find.text('Access denied. All sample app access is paused.'),
       findsOneWidget,
-    );
-    await tester.ensureVisible(find.text('Expenses'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Expenses'));
-    await tester.pumpAndSettle();
-    expect(find.text('Unpaired'), findsOneWidget);
-    expect(
-      find.text('Access denied. All sample app access is paused.'),
-      findsNothing,
     );
     semantics.dispose();
   });

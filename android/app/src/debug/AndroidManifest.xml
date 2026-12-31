@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <queries>
         <package android:name="org.andhub.samples.expenses" />
-        <package android:name="org.andhub.samples.reconciliation" />
     </queries>
     <application>
         <service android:name=".ipc.SyntheticSmsService" android:exported="true" />

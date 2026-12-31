@@ -20,12 +20,14 @@ class FoundationStatus {
     required this.fixtureCount,
     this.appVersion,
     this.hasReadTrial = false,
+    this.singleBeta = false,
   });
 
   FoundationMode mode;
   int fixtureCount;
   String? appVersion;
   bool hasReadTrial;
+  bool singleBeta;
 }
 
 @HostApi()
@@ -35,6 +37,569 @@ abstract class OwnerFoundationApi {
 
   @async
   FoundationStatus setSyntheticEnabled(bool enabled);
+}
+
+class OwnerMessagingStatus {
+  OwnerMessagingStatus(
+    this.roleHeld,
+    this.receiveGranted,
+    this.notifications,
+    this.composeRevision,
+    this.callReplyId, {
+    this.readGranted,
+    this.defaultPromptDismissed,
+  });
+
+  bool roleHeld;
+  bool receiveGranted;
+  bool notifications;
+  int? composeRevision;
+  String? callReplyId;
+  bool? readGranted;
+  bool? defaultPromptDismissed;
+}
+
+class OwnerIncomingSms {
+  OwnerIncomingSms(
+    this.sender,
+    this.body,
+    this.receivedAt,
+    this.slot,
+    this.unread,
+    this.ref,
+    this.pinned,
+    this.labels,
+  );
+
+  String sender;
+  String body;
+  int receivedAt;
+  int? slot;
+  bool unread;
+  OwnerSmsInboxCursor ref;
+  bool pinned;
+  List<String> labels;
+}
+
+class OwnerSmsInboxCursor {
+  OwnerSmsInboxCursor(this.receivedAt, this.rowId);
+
+  int receivedAt;
+  int rowId;
+}
+
+class OwnerSmsInboxQuery {
+  OwnerSmsInboxQuery(
+    this.search,
+    this.newestFirst,
+    this.unreadOnly,
+    this.slot,
+    this.since,
+    this.after,
+    this.folder,
+    this.label,
+  );
+
+  String search;
+  bool newestFirst;
+  bool unreadOnly;
+  int? slot;
+  int? since;
+  OwnerSmsInboxCursor? after;
+  OwnerSmsInboxFolder folder;
+  String? label;
+}
+
+enum OwnerSmsInboxFolder { inbox, pinned, archived, sent }
+
+enum OwnerSmsInboxAction { pin, unpin, archive, restore, addLabel, removeLabel }
+
+class OwnerSmsInboxPage {
+  OwnerSmsInboxPage(this.rows, this.next, this.labels);
+
+  List<OwnerIncomingSms> rows;
+  OwnerSmsInboxCursor? next;
+  List<String> labels;
+}
+
+class OwnerSmsConversation {
+  OwnerSmsConversation(
+    this.key,
+    this.address,
+    this.contactName,
+    this.preview,
+    this.timestamp,
+    this.slot,
+    this.unreadCount,
+    this.outgoing,
+    this.replyAddress,
+    this.replySlot,
+  );
+
+  String key;
+  String address;
+  String? contactName;
+  String preview;
+  int timestamp;
+  int? slot;
+  int unreadCount;
+  bool outgoing;
+  String? replyAddress;
+  int? replySlot;
+}
+
+class OwnerSmsConversationsPage {
+  OwnerSmsConversationsPage(this.rows, this.next, this.contactsGranted);
+
+  List<OwnerSmsConversation> rows;
+  OwnerSmsInboxCursor? next;
+  bool contactsGranted;
+}
+
+class OwnerSmsThreadMessage {
+  OwnerSmsThreadMessage(this.message, this.outgoing);
+
+  OwnerIncomingSms message;
+  bool outgoing;
+}
+
+class OwnerSmsThreadPage {
+  OwnerSmsThreadPage(this.rows, this.next);
+
+  List<OwnerSmsThreadMessage> rows;
+  OwnerSmsInboxCursor? next;
+}
+
+@HostApi()
+abstract class OwnerConversationsApi {
+  @async
+  OwnerSmsConversationsPage? conversations(
+    String search,
+    OwnerSmsInboxCursor? after,
+  );
+
+  @async
+  OwnerSmsThreadPage? thread(String key, OwnerSmsInboxCursor? before);
+}
+
+@HostApi()
+abstract class OwnerMessageExtrasApi {
+  @async
+  bool copyText(String text, bool sensitive);
+
+  @async
+  bool openTarget(String kind, String value);
+}
+
+class OwnerExportQuery {
+  OwnerExportQuery({
+    required this.senderAddresses,
+    required this.keyword,
+    required this.matchMode,
+    required this.excludedKeywords,
+    required this.direction,
+    this.startMillis,
+    this.endMillisExclusive,
+    this.simId,
+    required this.unreadFilter,
+    required this.organization,
+    this.label,
+    required this.oldestFirst,
+  });
+
+  List<String> senderAddresses;
+  String keyword;
+  String matchMode;
+  String excludedKeywords;
+  String direction;
+  int? startMillis;
+  int? endMillisExclusive;
+  String? simId;
+  String unreadFilter;
+  String organization;
+  String? label;
+  bool oldestFirst;
+}
+
+class OwnerExportRow {
+  OwnerExportRow({
+    required this.key,
+    this.address,
+    required this.timestampMillis,
+    required this.direction,
+    this.simId,
+    required this.body,
+  });
+
+  String key;
+  String? address;
+  int timestampMillis;
+  String direction;
+  String? simId;
+  String body;
+}
+
+class OwnerExportSearchResult {
+  OwnerExportSearchResult({
+    required this.matchCount,
+    required this.omittedOversized,
+    required this.labels,
+  });
+
+  int matchCount;
+  int omittedOversized;
+  List<String> labels;
+}
+
+class OwnerExportProgress {
+  OwnerExportProgress({required this.scanned, required this.matched});
+
+  int scanned;
+  int matched;
+}
+
+class OwnerExportSelection {
+  OwnerExportSelection({required this.allMatches, required this.keys});
+
+  bool allMatches;
+  List<String> keys;
+}
+
+class OwnerExportPreview {
+  OwnerExportPreview({required this.json, required this.shownCount});
+
+  String json;
+  int shownCount;
+}
+
+@HostApi()
+abstract class OwnerExportApi {
+  @async
+  OwnerExportSearchResult? searchOwnerExport(OwnerExportQuery query);
+
+  OwnerExportProgress? ownerExportProgress();
+
+  @async
+  List<OwnerExportRow>? pageOwnerExport(int offset);
+
+  @async
+  OwnerExportPreview? previewOwnerExport(
+    OwnerExportSelection selection,
+    bool includeText,
+  );
+
+  @async
+  bool copyOwnerExport(OwnerExportSelection selection, bool includeText);
+
+  @async
+  bool saveOwnerExport(
+    String format,
+    OwnerExportSelection selection,
+    bool includeText,
+  );
+
+  void clearOwnerExport();
+}
+
+class OwnerSmsDeleteReview {
+  OwnerSmsDeleteReview(this.id, this.count);
+
+  String id;
+  int count;
+}
+
+class SystemSmsDraft {
+  SystemSmsDraft(
+    this.recipient,
+    this.body,
+    this.multimedia, {
+    this.callReply = false,
+  });
+
+  String recipient;
+  String body;
+  bool multimedia;
+  bool callReply;
+}
+
+@HostApi()
+abstract class OwnerMessagingApi {
+  OwnerMessagingStatus? inspect();
+  bool requestRole();
+  bool requestReadAccess();
+  bool dismissDefaultPrompt();
+  bool openDefaultApps();
+  void requestNotifications();
+  int? reviewCallReply(String id);
+
+  @async
+  OwnerSmsInboxPage? inbox(OwnerSmsInboxQuery query);
+
+  @async
+  bool organize(
+    List<OwnerSmsInboxCursor> refs,
+    OwnerSmsInboxAction action,
+    String? label,
+  );
+
+  @async
+  bool setRead(List<OwnerSmsInboxCursor> refs, bool read);
+
+  @async
+  OwnerSmsDeleteReview? prepareDelete(List<OwnerSmsInboxCursor> refs);
+
+  @async
+  bool confirmDelete(String id);
+
+  void cancelDelete(String id);
+
+  SystemSmsDraft? takeDraft();
+}
+
+enum OwnerExpenseDirection { debit, credit }
+
+class OwnerExpenseEntry {
+  OwnerExpenseEntry({
+    required this.rowId,
+    required this.sender,
+    required this.receivedAt,
+    this.minorUnits,
+    this.direction,
+    this.transactionKind,
+    this.counterparty,
+  });
+
+  int rowId;
+  String sender;
+  int receivedAt;
+  int? minorUnits;
+  OwnerExpenseDirection? direction;
+  String? transactionKind;
+  String? counterparty;
+}
+
+class OwnerExpenseDetails {
+  OwnerExpenseDetails({
+    required this.originalSms,
+    this.fromName,
+    this.fromPhone,
+    this.fromAccount,
+    this.toName,
+    this.toPhone,
+    this.toAccount,
+    this.feeMinorUnits,
+    this.balanceMinorUnits,
+    this.reference,
+  });
+
+  String originalSms;
+  String? fromName;
+  String? fromPhone;
+  String? fromAccount;
+  String? toName;
+  String? toPhone;
+  String? toAccount;
+  int? feeMinorUnits;
+  int? balanceMinorUnits;
+  String? reference;
+}
+
+class OwnerExpenseAudit {
+  OwnerExpenseAudit({required this.entries, required this.truncated});
+
+  List<OwnerExpenseEntry> entries;
+  bool truncated;
+}
+
+class OwnerExpenseRule {
+  OwnerExpenseRule({
+    required this.prefix,
+    required this.suffix,
+    required this.direction,
+  });
+
+  String prefix;
+  String suffix;
+  OwnerExpenseDirection direction;
+}
+
+@HostApi()
+abstract class OwnerExpensesApi {
+  @async
+  OwnerExpenseAudit? audit(int from, int until);
+
+  @async
+  OwnerExpenseDetails? details(int rowId, int receivedAt);
+
+  @async
+  String? review(int rowId, int receivedAt);
+
+  @async
+  int? preview(int rowId, int receivedAt, OwnerExpenseRule rule);
+
+  @async
+  bool saveRule(int rowId, int receivedAt, OwnerExpenseRule rule);
+}
+
+@FlutterApi()
+abstract class OwnerMessagingEvents {
+  void openComposer(int revision);
+  void notificationConversationAvailable();
+}
+
+@HostApi()
+abstract class OwnerSmsNotificationApi {
+  @async
+  OwnerSmsConversation? takeConversation();
+}
+
+class SendLabDraft {
+  SendLabDraft(this.id, this.client, this.recipient, this.body, this.sim);
+
+  String id;
+  String client;
+  String recipient;
+  String body;
+  String sim;
+}
+
+class SmsComposerSnapshot {
+  SmsComposerSnapshot(
+    this.permitted,
+    this.activeSlots,
+    this.suggestedSlot,
+    this.pending,
+    this.actions,
+  );
+
+  bool permitted;
+  List<int> activeSlots;
+  int? suggestedSlot;
+  SendLabDraft? pending;
+  List<CarrierLabAction> actions;
+}
+
+@HostApi()
+abstract class OwnerSmsComposerApi {
+  @async
+  OwnerSmsSubmission sendNow(String recipient, String body, int slot);
+
+  @async
+  SmsComposerSnapshot? inspect();
+
+  @async
+  bool requestAccess();
+
+  @async
+  String? prepare(
+    String recipient,
+    String body,
+    int slot,
+    bool requiresDefaultRole,
+  );
+
+  @async
+  bool confirm(String draftId);
+
+  @async
+  bool cancel(String draftId);
+}
+
+class OwnerSmsSubmission {
+  OwnerSmsSubmission(this.id, this.error);
+
+  String? id;
+  String? error;
+}
+
+class OwnerSimProfile {
+  OwnerSimProfile(this.slot, this.subscription, this.label, this.number);
+
+  int slot;
+  String subscription;
+  String label;
+  String number;
+}
+
+class OwnerSmsProfile {
+  OwnerSmsProfile(this.name, this.sims);
+
+  String name;
+  List<OwnerSimProfile> sims;
+}
+
+@HostApi()
+abstract class OwnerSmsProfileApi {
+  @async
+  OwnerSmsProfile? inspect();
+
+  @async
+  bool save(OwnerSmsProfile profile);
+}
+
+class SendLabSnapshot {
+  SendLabSnapshot(
+    this.allowed,
+    this.pending,
+    this.submitted,
+    this.carrierEnabled,
+    this.carrierPermitted,
+    this.carrierActions, {
+    this.androidSending,
+    this.mcpSending,
+    this.mcpSubmitted,
+    this.directSending,
+  });
+
+  List<String> allowed;
+  List<SendLabDraft> pending;
+  int submitted;
+  bool carrierEnabled;
+  bool carrierPermitted;
+  List<CarrierLabAction> carrierActions;
+  bool? androidSending;
+  bool? mcpSending;
+  int? mcpSubmitted;
+  bool? directSending;
+}
+
+class CarrierLabAction {
+  CarrierLabAction(
+    this.draftId,
+    this.sim,
+    this.state,
+    this.result,
+    this.sentHistorySaved,
+  );
+
+  String draftId;
+  String sim;
+  String state;
+  int? result;
+  bool? sentHistorySaved;
+}
+
+@HostApi()
+abstract class OwnerSendLabApi {
+  @async
+  bool allowDirect(String client, List<String> recipients, List<int> slots);
+
+  @async
+  SendLabSnapshot? inspect();
+
+  @async
+  void setAllowed(String client, bool allowed);
+
+  @async
+  bool review(String draftId, bool approve);
+
+  void requestCarrierPermissions();
+
+  @async
+  bool prepareCarrier(String recipient, int simSlot);
+
+  @async
+  bool dispatchCarrier(String draftId);
 }
 
 enum ReadTrialState {
@@ -192,10 +757,15 @@ abstract class OwnerAccessApi {
 }
 
 class LoopbackLease {
-  LoopbackLease({required this.bearer, required this.durationMillis});
+  LoopbackLease({
+    required this.bearer,
+    required this.durationMillis,
+    this.serverCertificatePem,
+  });
 
   String bearer;
   int durationMillis;
+  String? serverCertificatePem;
 }
 
 class PreviewOperation {
@@ -232,6 +802,7 @@ class QueryScope {
     required this.verification,
     this.from,
     this.until,
+    this.readInbox,
   });
   String label;
   List<String> senders;
@@ -243,6 +814,7 @@ class QueryScope {
   bool verification;
   int? from;
   int? until;
+  bool? readInbox;
 }
 
 class QueryReview {
@@ -268,6 +840,8 @@ class InboxQueryStatus {
     this.tag,
     this.until,
     this.beta,
+    this.androidClients,
+    this.mcpLocal,
   });
 
   bool readGranted;
@@ -276,6 +850,15 @@ class InboxQueryStatus {
   String? tag;
   int? until;
   bool? beta;
+  List<QueryClient>? androidClients;
+  bool? mcpLocal;
+}
+
+class QueryAppStatus {
+  QueryAppStatus({required this.canOpen, required this.connected});
+
+  bool canOpen;
+  bool connected;
 }
 
 @HostApi()
@@ -290,6 +873,11 @@ abstract class OwnerQueryApi {
 
   @async
   QueryScope? inspect(QueryClient client);
+
+  @async
+  QueryAppStatus? appStatus(QueryClient client);
+
+  bool launchApp(QueryClient client, bool connect);
 
   @async
   void approve(QueryClient client, QueryScope scope, String? request);

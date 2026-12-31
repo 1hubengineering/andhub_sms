@@ -201,6 +201,35 @@ class DataStoreOwnerPreferencesTest {
         inScope { scope -> assertEquals(expected, DataStoreSyntheticAccess(file, scope).read()) }
     }
 
+    @Test
+    fun retiresLegacyGrantsPermanentlyAndKeepsExpensesAndPause() = runBlocking {
+        val file = File(temp.root, "retirement.preferences_pb")
+        val expense = DemoClient.EXPENSES
+        val installation = InstalledAndroidClient(AndroidIdentity(0, expense.androidPackage, "a".repeat(64)), 10101, 2)
+        val scope = QueryGrant("Receipt fixture", setOf("BANK-A"), false, setOf(1),
+            setOf(SmsDirection.INBOX), setOf(SmsField.BODY), setOf(SmsReadOperation.LIST), false, SmsWindow(10, 80))
+        val approved = Pairing(1, ReadPreset.TRANSACTIONS, 10, Long.MAX_VALUE, installation, scope, scopeRevision = 3)
+        val rest = Pairing(2, ReadPreset.METADATA, 10, Long.MAX_VALUE, queryGrant = scope)
+        val original = AccessState(true, 5, mapOf(
+            expense.principal to approved,
+            DemoClient.REST.principal to rest,
+            DemoClient.RECONCILIATION.principal to Pairing(3, ReadPreset.METADATA, 10, 100),
+            DemoClient.MCP.principal to Pairing(4, ReadPreset.METADATA, 10, Long.MAX_VALUE, queryGrant = scope),
+        ), pauseRevision = 5)
+        inScope { coroutineScope -> DataStoreSyntheticAccess(file, coroutineScope).update { original } }
+        val expected = original.copy(pairings = mapOf(expense.principal to approved, DemoClient.REST.principal to rest))
+        repeat(2) {
+            inScope { coroutineScope ->
+                val access = DataStoreSyntheticAccess(file, coroutineScope, retireLegacyIntegrations = true)
+                assertEquals(expected, access.read())
+                assertEquals(expected, access.update { it })
+            }
+        }
+        inScope { coroutineScope ->
+            assertEquals(expected, DataStoreSyntheticAccess(file, coroutineScope).read())
+        }
+    }
+
     private suspend fun inScope(block: suspend (CoroutineScope) -> Unit) {
         val job = Job()
         try {

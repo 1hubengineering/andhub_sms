@@ -72,6 +72,28 @@ class LocalReadPolicyTest {
     }
 
     @Test
+    fun retiredFixtureGrantCannotReadTheAndroidProvider() = runBlocking {
+        val store = MemoryAccessStore(AccessState(paused = false))
+        val normalizer = PeerNormalizer { null }
+        val availability: suspend () -> AccessAvailability = { AccessAvailability.AVAILABLE }
+        val provider = ScopedInbox(SyntheticSmsRows(listOf(
+            SmsRow(SmsPosition(20, 1), SmsDirection.INBOX, "BANK-A", 7, "Approved SMS", 0),
+            SmsRow(SmsPosition(21, 2), SmsDirection.INBOX, "WALLET-B", 7, "Excluded SMS", 0),
+        )), SmsIdentity(SecretKeySpec(ByteArray(32), "HmacSHA256")), { SmsContentClass.ORDINARY },
+            shortTermTrial = false) { slot -> 7.takeIf { slot == 1 } }
+        val reader = SyntheticAccess(store, normalizer, availability, provider) { 1_500 }
+        val local = SyntheticAccess(store, normalizer, availability) { 1_500 }
+        val client = DemoClient.MCP
+        val scope = QueryGrant("Legacy fixture", setOf("BANK-A"), false, setOf(1), setOf(SmsDirection.INBOX),
+            setOf(SmsField.BODY), setOf(SmsReadOperation.LIST), false, window)
+        local.approveQuery(client, scope, null)
+        val caller = requireNotNull(local.fixtureEnrollment(client)).caller
+        val request = SmsQuery(window, fields = setOf(SmsField.BODY))
+        assertNull(reader.fixtureEnrollment(client))
+        assertEquals(SmsReadResult.Error.DENIED, reader.queryReader(caller).list(request))
+    }
+
+    @Test
     fun pairingRequestRequiresTheExactInstallationAndExpiresOrIsConsumed() {
         var now = 1_500L
         val app = SyntheticAccess(MemoryAccessStore(AccessState()), PeerNormalizer { null }, { AccessAvailability.AVAILABLE }) { now }

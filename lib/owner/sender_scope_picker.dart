@@ -16,12 +16,14 @@ class SenderScopePicker extends StatefulWidget {
     required this.onEntryPending,
     this.requested,
     this.enabled = true,
+    this.fieldLabel = 'Allowed SMS senders',
     super.key,
   });
 
   final List<String> initial;
   final List<String>? requested;
   final bool enabled;
+  final String fieldLabel;
   final ValueChanged<List<String>> onChanged;
   final ValueChanged<bool> onEntryPending;
 
@@ -156,13 +158,11 @@ class _SenderScopePickerState extends State<SenderScopePicker> {
               'Contacts access is off. You can still enter a sender manually.';
           return;
         }
-        addresses = await showDialog<List<SenderAddress>>(
-          context: context,
-          builder: (_) => _ContactBrowser(
-            api: _api,
-            requested: _requested,
-            approved: _selected.keys.toSet(),
-          ),
+        addresses = await showOwnerContactBrowser(
+          context,
+          _api,
+          requested: _requested,
+          approved: _selected.keys.toSet(),
         );
       }
       if (mounted && addresses != null && addresses.isNotEmpty) _add(addresses);
@@ -196,8 +196,8 @@ class _SenderScopePickerState extends State<SenderScopePicker> {
             setState(() => _message = null);
           },
           onSubmitted: (_) => _addManual(),
-          decoration: const InputDecoration(
-            labelText: 'Allowed SMS senders',
+          decoration: InputDecoration(
+            labelText: widget.fieldLabel,
             helperText: 'Phone number, short code, or sender ID',
           ),
         ),
@@ -254,6 +254,19 @@ bool _sameSelection(SenderAddress first, SenderAddress second) =>
     first.raw == second.raw &&
     first.name == second.name &&
     first.label == second.label;
+
+Future<List<SenderAddress>?> showOwnerContactBrowser(
+  BuildContext context,
+  OwnerSenderPickerApi api, {
+  Set<String>? requested,
+  Set<String> approved = const {},
+}) {
+  return showDialog<List<SenderAddress>>(
+    context: context,
+    builder: (_) =>
+        _ContactBrowser(api: api, requested: requested, approved: approved),
+  );
+}
 
 class _ContactBrowser extends StatefulWidget {
   const _ContactBrowser({

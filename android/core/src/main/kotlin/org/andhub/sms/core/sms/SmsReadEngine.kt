@@ -49,7 +49,7 @@ class SmsReadEngine(
             grant.subscriptions.narrow(subscription), grant)
             ?: return@authorized Error.NOT_FOUND
         if (identity.message(row, visible.key.peer) != id) return@authorized Error.NOT_FOUND
-        Ok(project(row, visible.key, fieldsFor(fields, grant, visible.verification)))
+        Ok(project(row, visible, fieldsFor(fields, grant, visible.verification)))
     }
 
     private suspend fun page(
@@ -134,11 +134,11 @@ class SmsReadEngine(
             val visible = visible(row, filter.peers, filter.directions, filter.subscriptions, grant)
             if (visible == null || (filter.conversation != null && visible.key != filter.conversation) ||
                 (filter.literal != null && ((!visible.verification && SmsField.BODY !in grant.fields) ||
-                    !matches(row.body, filter.literal)))) {
+                    !matches(visible.body, filter.literal)))) {
                 consumed++
                 continue
             }
-            val projected = project(row, visible.key, fieldsFor(filter.fields, grant, visible.verification))
+            val projected = project(row, visible, fieldsFor(filter.fields, grant, visible.verification))
             val cost = METADATA_BYTES + (projected.body?.length ?: 0) * 6
             if (cost > remaining) break
             page += PageEntry(row.position.rowId, visible.key, projected)
@@ -175,14 +175,19 @@ class SmsReadEngine(
         if (allowedPeers != null && peer !in allowedPeers) return null
         val subscription = identity.subscription(row.subscriptionHint)
         if (allowedSubscriptions != null && subscription !in allowedSubscriptions) return null
-        val classification = disclosure.classify(row)
+        val disclosed = disclosure.disclose(row)
+        val classification = disclosed.classification
         when (classification) {
             SmsContentClass.PROTECTED, SmsContentClass.UNCLASSIFIED -> return null
             SmsContentClass.ORDINARY -> if (grant.transactionsOnly) return null
             SmsContentClass.TRANSACTION -> Unit
             SmsContentClass.VERIFICATION_CODE -> if (!grant.includeVerification || grant.transactionsOnly) return null
         }
-        return VisibleRow(ConversationKey(peer, subscription), classification == SmsContentClass.VERIFICATION_CODE)
+        return VisibleRow(
+            ConversationKey(peer, subscription),
+            classification == SmsContentClass.VERIFICATION_CODE,
+            disclosed.body,
+        )
     }
 
     private fun fieldsFor(requested: Set<SmsField>, grant: SmsReadGrant, verification: Boolean): Set<SmsField> =
@@ -194,14 +199,14 @@ class SmsReadEngine(
         else -> emptySet()
     }
 
-    private fun project(row: SmsRow, visible: ConversationKey, fields: Set<SmsField>): SmsMessage = SmsMessage(
-        id = identity.message(row, visible.peer),
+    private fun project(row: SmsRow, visible: VisibleRow, fields: Set<SmsField>): SmsMessage = SmsMessage(
+        id = identity.message(row, visible.key.peer),
         observedAt = if (SmsField.OBSERVED_AT in fields) Instant.ofEpochMilli(row.position.observedAt) else null,
         direction = row.direction.takeIf { SmsField.DIRECTION in fields },
-        peer = visible.peer.takeIf { SmsField.PEER in fields },
-        subscription = visible.subscription.takeIf { SmsField.SUBSCRIPTION in fields },
-        conversation = if (SmsField.CONVERSATION in fields) identity.conversation(visible.peer, visible.subscription) else null,
-        body = row.body?.takeIf { SmsField.BODY in fields && it.length <= BODY_LIMIT },
+        peer = visible.key.peer.takeIf { SmsField.PEER in fields },
+        subscription = visible.key.subscription.takeIf { SmsField.SUBSCRIPTION in fields },
+        conversation = if (SmsField.CONVERSATION in fields) identity.conversation(visible.key.peer, visible.key.subscription) else null,
+        body = visible.body?.takeIf { SmsField.BODY in fields && it.length <= BODY_LIMIT },
     )
 
     private fun matches(body: String?, literal: String): Boolean =
@@ -237,7 +242,7 @@ class SmsReadEngine(
     private data class Binding(val principal: UUID, val revision: Long)
     private data class ResourceRef(val grant: Binding, val id: UUID)
     private data class ConversationKey(val peer: PeerKey, val subscription: UUID?)
-    private data class VisibleRow(val key: ConversationKey, val verification: Boolean)
+    private class VisibleRow(val key: ConversationKey, val verification: Boolean, val body: String?)
     private data class PageEntry(val rowId: Long, val key: ConversationKey, val message: SmsMessage)
     private enum class PageKind {
         MESSAGES, CONVERSATIONS, TIMELINE;

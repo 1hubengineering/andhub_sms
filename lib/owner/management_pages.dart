@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'access_page.dart';
 import 'explorer_page.dart';
 import 'owner_foundation.g.dart';
 import 'owner_session.dart';
 import 'owner_widgets.dart';
+import 'query_access_page.dart';
+import 'sms_composer_panel.dart';
 
 void openOwnerPage(BuildContext context, String title, Widget content) =>
     Navigator.of(context).push<void>(
@@ -81,9 +87,14 @@ class PermissionsContent extends StatelessWidget {
 enum _ActivityFilter { all, access, reads }
 
 class ActivityPage extends StatefulWidget {
-  const ActivityPage({required this.session, super.key});
+  const ActivityPage({
+    required this.session,
+    this.composerRevision = 0,
+    super.key,
+  });
 
   final OwnerSession session;
+  final int composerRevision;
 
   @override
   State<ActivityPage> createState() => _ActivityPageState();
@@ -98,7 +109,9 @@ class _ActivityPageState extends State<ActivityPage> {
     builder: (context, _) {
       final l10n = context.strings;
       final access = widget.session.access;
-      final events = access?.audit ?? const <SampleAudit>[];
+      final events = (access?.audit ?? const <SampleAudit>[])
+          .where((event) => event.client != SampleClient.reconciliation)
+          .toList(growable: false);
       final filtered = events
           .where((event) {
             final read =
@@ -114,6 +127,13 @@ class _ActivityPageState extends State<ActivityPage> {
       return OwnerList(
         storageKey: 'activity',
         children: [
+          if (widget.composerRevision > 0)
+            SmsComposerPanel(
+              key: ValueKey(widget.composerRevision),
+              acceptSystemDraft: true,
+            )
+          else
+            const SmsComposerPanel(historyOnly: true),
           OwnerHeading(l10n.recentActivity, large: true),
           const SizedBox(height: 8),
           Text(l10n.activityIntro),
@@ -132,6 +152,7 @@ class _ActivityPageState extends State<ActivityPage> {
           if (access != null) ...[
             Wrap(
               spacing: 8,
+              runSpacing: 4,
               children: [
                 for (final (filter, label) in [
                   (_ActivityFilter.all, l10n.allEvents),
@@ -162,14 +183,6 @@ class _ActivityPageState extends State<ActivityPage> {
                 subtitle: Text(context.localTime(event.at)),
               ),
           ],
-          const SizedBox(height: 12),
-          OwnerPanel(
-            children: [
-              OwnerHeading(l10n.sendHistory),
-              const SizedBox(height: 6),
-              Text(l10n.sendHistoryDetail),
-            ],
-          ),
         ],
       );
     },
@@ -201,17 +214,25 @@ class _ActivityPageState extends State<ActivityPage> {
 }
 
 class ManagementSettings extends StatelessWidget {
-  const ManagementSettings({required this.session, this.version, super.key});
+  const ManagementSettings({
+    required this.session,
+    this.version,
+    this.singleBeta = false,
+    super.key,
+  });
 
   final OwnerSession session;
   final String? version;
+  final bool singleBeta;
 
   Future<void> _revokeAll(BuildContext context) async {
     final l10n = context.strings;
     if (await confirmOwnerAction(
           context,
           l10n.revokeAllTitle,
-          l10n.revokeAllDetail,
+          singleBeta
+              ? 'Sharing will pause and all connections will be removed.'
+              : l10n.revokeAllDetail,
           l10n.revokeAllConfirm,
         ) &&
         context.mounted) {
@@ -228,39 +249,45 @@ class ManagementSettings extends StatelessWidget {
       return OwnerList(
         storageKey: 'settings',
         children: [
-          OwnerHeading(l10n.settings, large: true),
-          const SizedBox(height: 14),
-          OwnerLink(
-            icon: Icons.lan_outlined,
-            title: l10n.connectionSettings,
-            subtitle: l10n.connectionDetail,
-            onTap: () => openOwnerPage(
-              context,
-              l10n.connectionSettings,
-              ConnectionsContent(
-                debugAvailable:
-                    kDebugMode && access?.supportsAndroidPairing == true,
+          if (singleBeta) ...[
+            const _DefaultSmsSettings(),
+            OwnerPanel(children: [AccessControls(session: session)]),
+          ],
+          if (!singleBeta)
+            OwnerLink(
+              icon: Icons.lan_outlined,
+              title: l10n.connectionSettings,
+              subtitle: l10n.connectionDetail,
+              onTap: () => openOwnerPage(
+                context,
+                l10n.connectionSettings,
+                ConnectionsContent(
+                  debugAvailable:
+                      kDebugMode && access?.supportsAndroidPairing == true,
+                ),
               ),
             ),
-          ),
           OwnerLink(
             icon: Icons.verified_user_outlined,
             title: l10n.permissions,
             onTap: () => openOwnerPage(
               context,
               l10n.permissions,
-              const PermissionsContent(),
+              singleBeta
+                  ? const QueryAccessPage(compact: true)
+                  : const PermissionsContent(),
             ),
           ),
-          OwnerLink(
-            icon: Icons.monitor_heart_outlined,
-            title: l10n.diagnostics,
-            onTap: () => openOwnerPage(
-              context,
-              l10n.diagnostics,
-              DiagnosticsContent(session: session),
+          if (!singleBeta)
+            OwnerLink(
+              icon: Icons.monitor_heart_outlined,
+              title: l10n.diagnostics,
+              onTap: () => openOwnerPage(
+                context,
+                l10n.diagnostics,
+                DiagnosticsContent(session: session),
+              ),
             ),
-          ),
           OwnerLink(
             icon: Icons.lock_outline,
             title: l10n.privacy,
@@ -298,7 +325,11 @@ class ManagementSettings extends StatelessWidget {
           const SizedBox(height: 8),
           OwnerPanel(
             children: [
-              Text(l10n.sharingPausedDetail),
+              Text(
+                singleBeta
+                    ? 'Revoking access removes all connections.'
+                    : l10n.sharingPausedDetail,
+              ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed:
@@ -317,6 +348,83 @@ class ManagementSettings extends StatelessWidget {
       );
     },
   );
+}
+
+class _DefaultSmsSettings extends StatefulWidget {
+  const _DefaultSmsSettings();
+
+  @override
+  State<_DefaultSmsSettings> createState() => _DefaultSmsSettingsState();
+}
+
+class _DefaultSmsSettingsState extends State<_DefaultSmsSettings> {
+  final _api = OwnerMessagingApi();
+  late final AppLifecycleListener _lifecycle;
+  OwnerMessagingStatus? _status;
+  String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_refresh()));
+    unawaited(_refresh());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    OwnerMessagingStatus? status;
+    try {
+      status = await _api.inspect();
+    } on PlatformException {
+      // Some installed builds have no default SMS profile.
+    }
+    if (mounted) setState(() => _status = status);
+  }
+
+  Future<void> _openSettings() async {
+    var opened = false;
+    try {
+      opened = await _api.openDefaultApps();
+    } on PlatformException {
+      // The active role can change after Settings is opened.
+    }
+    if (mounted) {
+      setState(() {
+        _notice = opened
+            ? null
+            : 'Android default app settings are unavailable.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _status;
+    if (status == null) return const SizedBox.shrink();
+    return OwnerPanel(
+      children: [
+        const OwnerHeading('Default SMS app'),
+        const SizedBox(height: 6),
+        Text(
+          status.roleHeld
+              ? 'AndHub is your default SMS app.'
+              : 'Choose your default SMS app in Android Settings.',
+        ),
+        if (_notice case final notice?)
+          Semantics(liveRegion: true, child: Text(notice)),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: _openSettings,
+          child: const Text('Switch default SMS app'),
+        ),
+      ],
+    );
+  }
 }
 
 class DiagnosticsContent extends StatelessWidget {
@@ -352,12 +460,6 @@ class DiagnosticsContent extends StatelessWidget {
                 onPressed: session.busy ? null : session.refresh,
                 child: Text(l10n.refresh),
               ),
-            ],
-          ),
-          OwnerPanel(
-            children: [
-              OwnerHeading(l10n.networkExposure),
-              Text(l10n.onlyLoopback),
             ],
           ),
         ],

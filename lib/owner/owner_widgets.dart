@@ -3,6 +3,59 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'owner_foundation.g.dart';
 
+class OwnerSmsResultSummary extends StatelessWidget {
+  const OwnerSmsResultSummary({
+    super.key,
+    required this.count,
+    required this.paged,
+  });
+
+  final int count;
+  final bool paged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final results = count == 1 ? '1 result' : '$count results';
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          paged ? '$results on this page' : results,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class OwnerSmsPagination extends StatelessWidget {
+  const OwnerSmsPagination({
+    super.key,
+    required this.page,
+    required this.previous,
+    required this.next,
+  });
+
+  final int page;
+  final VoidCallback? previous;
+  final VoidCallback? next;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      OutlinedButton(onPressed: previous, child: const Text('Previous page')),
+      Text('Page $page', style: Theme.of(context).textTheme.labelSmall),
+      OutlinedButton(onPressed: next, child: const Text('Next page')),
+    ],
+  );
+}
+
 extension OwnerStrings on BuildContext {
   AppLocalizations get strings => AppLocalizations.of(this)!;
 
@@ -31,20 +84,42 @@ extension OwnerClient on SampleClient {
 }
 
 class OwnerList extends StatelessWidget {
-  const OwnerList({required this.children, this.storageKey, super.key});
+  const OwnerList({
+    required this.children,
+    this.storageKey,
+    this.physics,
+    super.key,
+  });
 
   final List<Widget> children;
   final String? storageKey;
+  final ScrollPhysics? physics;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => ListView(
       key: storageKey == null ? null : PageStorageKey(storageKey),
+      physics: physics,
       padding: EdgeInsets.symmetric(
         horizontal: box.maxWidth > 680 ? (box.maxWidth - 664) / 2 : 20,
         vertical: 16,
       ),
       children: children,
+    ),
+  );
+}
+
+class OwnerContentWidth extends StatelessWidget {
+  const OwnerContentWidth({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 704),
+      child: SizedBox(width: double.infinity, child: child),
     ),
   );
 }
@@ -144,3 +219,188 @@ Future<bool> confirmOwnerAction(
       ),
     ) ??
     false;
+
+String ownerSimLabel(int? slot) => slot == null ? 'SIM unknown' : 'SIM $slot';
+
+String _relativeDate(BuildContext context, int timestamp) {
+  final local = DateTime.fromMillisecondsSinceEpoch(timestamp);
+  final now = DateTime.now();
+  final material = MaterialLocalizations.of(context);
+  if (DateUtils.isSameDay(local, now)) {
+    return material.formatTimeOfDay(
+      TimeOfDay.fromDateTime(local),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+  }
+  if (DateUtils.isSameDay(local, DateTime(now.year, now.month, now.day - 1))) {
+    return 'Yesterday';
+  }
+  return local.year == now.year
+      ? material.formatShortMonthDay(local)
+      : material.formatCompactDate(local);
+}
+
+class OwnerSmsCard extends StatelessWidget {
+  const OwnerSmsCard({
+    super.key,
+    required this.title,
+    required this.preview,
+    required this.timestamp,
+    required this.slot,
+    required this.unread,
+    this.onTap,
+    this.onLongPress,
+    this.expanded = false,
+    this.details,
+    this.selection,
+    this.actions,
+  });
+
+  final String title;
+  final String preview;
+  final int timestamp;
+  final int? slot;
+  final int unread;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final bool expanded;
+  final String? details;
+  final Widget? selection;
+  final Widget? actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: unread == 0 ? scheme.surface : scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Row(
+          children: [
+            ?selection,
+            Expanded(
+              child: InkWell(
+                onTap: onTap,
+                onLongPress: onLongPress,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 11, 12, 11),
+                  child: MergeSemantics(
+                    child: LayoutBuilder(
+                      builder: (context, box) => Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (box.maxWidth >= 260) ...[
+                            CircleAvatar(
+                              radius: 19,
+                              backgroundColor: scheme.secondaryContainer,
+                              foregroundColor: scheme.onSecondaryContainer,
+                              child: const Icon(Icons.person_outline, size: 20),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: style.titleSmall?.copyWith(
+                                    fontWeight: unread == 0
+                                        ? FontWeight.w500
+                                        : FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  preview,
+                                  maxLines: expanded ? null : 2,
+                                  overflow: expanded
+                                      ? null
+                                      : TextOverflow.ellipsis,
+                                  style: style.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (details case final text?)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 3),
+                                    child: Text(text, style: style.labelSmall),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: box.maxWidth * .42,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  _relativeDate(context, timestamp),
+                                  textAlign: TextAlign.end,
+                                  style: style.labelMedium,
+                                ),
+                                const SizedBox(height: 3),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    if (unread > 0)
+                                      Semantics(
+                                        label:
+                                            '$unread unread ${unread == 1 ? 'message' : 'messages'}',
+                                        excludeSemantics: true,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: scheme.primary,
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 1,
+                                            ),
+                                            child: Text(
+                                              '$unread',
+                                              style: style.labelSmall?.copyWith(
+                                                color: scheme.onPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (unread > 0) const SizedBox(height: 3),
+                                    Text(
+                                      ownerSimLabel(slot),
+                                      textAlign: TextAlign.end,
+                                      style: style.labelSmall?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            ?actions,
+          ],
+        ),
+      ),
+    );
+  }
+}

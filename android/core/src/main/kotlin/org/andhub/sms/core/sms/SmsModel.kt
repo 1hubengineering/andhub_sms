@@ -95,7 +95,11 @@ enum class SmsReadOperation { LIST, SEARCH, DETAIL, CONVERSATIONS, TIMELINE }
 
 fun interface SmsDisclosure {
     fun classify(row: SmsRow): SmsContentClass
+
+    fun disclose(row: SmsRow): SmsDisclosureResult = SmsDisclosureResult(classify(row), row.body)
 }
+
+class SmsDisclosureResult(val classification: SmsContentClass, val body: String?)
 
 data class SmsReadGrant(
     val principal: UUID,

@@ -3,6 +3,8 @@ package com.example.andhub_sms.owner
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.andhub.sms.core.access.AccessOverview
 import org.andhub.sms.core.access.DemoClient
 import org.andhub.sms.core.access.ReadPreset
@@ -12,12 +14,11 @@ import org.andhub.sms.platform.AndroidClientVerifier
 internal class SyntheticOwnerAccessApi(
     private val access: SyntheticAccess,
     private val verifier: AndroidClientVerifier?,
-    private val stopPreview: () -> Unit,
+    private val androidSendAccessGate: Mutex?,
 ) : OwnerAccessApi {
     override suspend fun inspectAccess() = local { access.inspect().toWire() }
 
     override suspend fun setAccessPaused(paused: Boolean) = local {
-        if (paused) stopPreview()
         access.setPaused(paused).toWire()
     }
 
@@ -45,7 +46,6 @@ internal class SyntheticOwnerAccessApi(
     override suspend fun revokeSample(client: SampleClient) = local { access.revoke(client.toCore()).toWire() }
 
     override suspend fun revokeAll() = local {
-        stopPreview()
         access.revokeAll().toWire()
     }
 
@@ -55,23 +55,30 @@ internal class SyntheticOwnerAccessApi(
     }
 
     private suspend fun <T> local(operation: suspend () -> T): T = try {
-        operation()
+        val gate = androidSendAccessGate
+        if (gate == null) operation() else gate.withLock { operation() }
     } catch (_: IOException) {
         throw FlutterError("access-unavailable", "Local access settings are unavailable")
     }
 
-    private fun SampleClient.toCore() = DemoClient.valueOf(name)
+    private fun SampleClient.toCore() = DemoClient.EXPENSES.takeIf { name == it.name }
+        ?: throw FlutterError("unsupported", "This connection is unavailable.")
 
     private fun AccessOverview.toWire() = SampleAccess(
         paused,
-        clients.map { client ->
+        clients.filter { it.client == DemoClient.EXPENSES }.map { client ->
             SamplePairing(
                 SampleClient.valueOf(client.client.name), client.sender,
                 client.preset?.let { SamplePreset.valueOf(it.name) }, client.expiresAt, client.androidPaired,
             )
         },
-        audit.map { event ->
-            SampleAudit(SampleAuditKind.valueOf(event.kind.name), event.client?.let { SampleClient.valueOf(it.name) }, event.at)
+        audit.mapNotNull { event ->
+            val client = when (event.client) {
+                DemoClient.EXPENSES -> SampleClient.EXPENSES
+                null -> null
+                else -> return@mapNotNull null
+            }
+            SampleAudit(SampleAuditKind.valueOf(event.kind.name), client, event.at)
         },
         verifier != null,
         SampleAvailability.valueOf(availability.name),

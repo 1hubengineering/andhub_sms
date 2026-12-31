@@ -11,6 +11,9 @@ import com.example.andhub_sms.BuildConfig
 import com.example.andhub_sms.FoundationApplication
 import com.example.andhub_sms.ScopedQueryCheckpoint
 import com.example.andhub_sms.allowedInboxClient
+import com.example.andhub_sms.owner.NativeSendLab
+import com.example.andhub_sms.owner.SendLabClient
+import com.example.andhub_sms.owner.SendLabResult
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.Semaphore
@@ -43,6 +46,7 @@ import org.andhub.sms.ipc.IpcReadPage
 import org.andhub.sms.ipc.IpcReadMessage
 import org.andhub.sms.ipc.IpcReadAccess
 import org.andhub.sms.ipc.IpcPairingProposal
+import org.andhub.sms.ipc.IpcSendResult
 import org.andhub.sms.platform.AndroidClientVerifier
 
 class SyntheticSmsService : Service() {
@@ -67,14 +71,19 @@ class SyntheticSmsService : Service() {
             if (decision is AccessDecision.Deny) return@call hello(decision.status())
             val custom = access.customCaller(caller)
             if (BuildConfig.INBOX_QUERY && !custom) return@call hello(ACCESS_DENIED)
-            val minor = minOf(maxMinor, if (custom) 1 else 0)
-            if (major != 1 || minor !in minMinor..maxMinor || (custom && minor != 1)) {
+            val minor = minOf(maxMinor, when {
+                BuildConfig.BETA_CLIENT_SEND -> 3
+                foundation.sendLab != null || BuildConfig.ANDROID_CLIENT_SEND -> 2
+                custom -> 1
+                else -> 0
+            })
+            if (major != 1 || minor !in minMinor..maxMinor || (custom && minor < 1)) {
                 return@call hello(UNSUPPORTED_VERSION)
             }
             val token = UUID.randomUUID().toString()
             synchronized(sessions) {
                 sessions[token] = Session(caller, if (custom) access.queryReader(caller) else access.reader(caller),
-                    SystemClock.elapsedRealtime(), custom)
+                    SystemClock.elapsedRealtime(), custom, minor)
                 if (sessions.size > 32) sessions.remove(sessions.keys.first())
             }
             if (!foundation.ownerEngineAttached) Log.i(TAG, "OWNER_ENGINE_ABSENT")
@@ -160,6 +169,29 @@ class SyntheticSmsService : Service() {
             }
         }
 
+        override fun prepareDraft(session: String?, recipient: String?, body: String?, simId: String?,
+                                  idempotencyKey: String?): IpcSendResult = sendCall(session) { lab, client, caller ->
+            lab.prepare(client, caller, recipient, body, simId, idempotencyKey)
+        }
+
+        override fun sendDraft(session: String?, draftId: String?, idempotencyKey: String?): IpcSendResult =
+            sendCall(session) { lab, client, caller -> lab.send(client, caller, draftId, idempotencyKey) }
+
+        override fun getSendStatus(session: String?, actionId: String?): IpcSendResult =
+            sendCall(session) { lab, client, caller -> lab.status(client, caller, actionId) }
+
+        override fun sendSms(session: String?, recipient: String?, body: String?, simId: String?, key: String?): IpcSendResult =
+            sendCall(session, minimumMinor = 3) { lab, client, caller -> lab.sendDirect(client, caller, recipient, body, simId, key) }
+
+        override fun getSendAccess(session: String?): IpcReadAccess {
+            var slots: Map<Int, String>? = null
+            val result = sendCall(session, minimumMinor = 3) { lab, client, caller ->
+                slots = lab.directSlots(client, caller)
+                if (slots == null) SendLabResult("ACCESS_DENIED") else SendLabResult()
+            }
+            return IpcReadAccess().apply { status = result.status; sim1 = slots?.get(1); sim2 = slots?.get(2) }
+        }
+
         override fun listMessages(session: String?, request: IpcQuery?): IpcPage = call(::page) { installed ->
             val bound = sessionFor(session, installed)?.takeUnless { it.custom } ?: return@call page(ACCESS_DENIED)
             val requestWindow = request?.window() ?: return@call page(BAD_REQUEST)
@@ -192,6 +224,36 @@ class SyntheticSmsService : Service() {
     }
 
     override fun onBind(intent: Intent): IBinder? = binder.takeIf { intent.action == ACTION }
+
+    private fun sendCall(
+        token: String?,
+        minimumMinor: Int = 2,
+        perform: suspend (NativeSendLab, SendLabClient, LocalCaller) -> SendLabResult,
+    ): IpcSendResult = call(::sendResult) { installed ->
+        val lab = foundation.sendLab ?: foundation.androidClientSend ?: return@call sendResult(UNSUPPORTED_VERSION)
+        val bound = sessionFor(token, installed) ?: return@call sendResult(ACCESS_DENIED)
+        if (bound.minor < minimumMinor) return@call sendResult(UNSUPPORTED_VERSION)
+        val result = foundation.withAndroidSendAccess { perform(lab, SendLabClient.EXPENSES, bound.caller) }
+        sendResult(when (result.code) {
+            "OK" -> OK
+            "ACCESS_DENIED" -> ACCESS_DENIED
+            "NOT_FOUND" -> NOT_FOUND
+            "BAD_REQUEST" -> BAD_REQUEST
+            "ACTION_APPROVAL_REQUIRED" -> ACTION_APPROVAL_REQUIRED
+            "IDEMPOTENCY_CONFLICT" -> IDEMPOTENCY_CONFLICT
+            "ACTION_EXPIRED" -> ACTION_EXPIRED
+            "SIM_UNAVAILABLE" -> IAndHubSms.SIM_UNAVAILABLE
+            "BUSY" -> BUSY
+            else -> SERVICE_UNAVAILABLE
+        }).apply {
+            draftId = result.draftId
+            actionId = result.actionId
+            state = result.state
+            expiresAt = result.expiresAt
+        }
+    }
+
+    private fun sendResult(code: Int) = IpcSendResult().apply { status = code }
 
     private fun <T> call(error: (Int) -> T, work: suspend (InstalledAndroidClient) -> T): T {
         val uid = Binder.getCallingUid()
@@ -272,7 +334,7 @@ class SyntheticSmsService : Service() {
             fields.orEmpty().size <= QueryGrant.previewFields.size && operations.orEmpty().size <= QueryGrant.previewOperations.size)
         QueryGrant("Android read request", senders.orEmpty().toSet(), allSenders, requestedSlots.toSet(),
             directions.orEmpty().map(SmsDirection::valueOf).toSet(), fields.orEmpty().map(SmsField::valueOf).toSet(),
-            operations.orEmpty().map(SmsReadOperation::valueOf).toSet(), verification,
+            operations.orEmpty().map(SmsReadOperation::valueOf).toSet(), verification && !BuildConfig.INBOX_PILOT,
             if (fromInclusive == 0L && untilExclusive == 0L) null else SmsWindow(fromInclusive, untilExclusive))
     } catch (_: IllegalArgumentException) {
         null
@@ -333,7 +395,8 @@ class SyntheticSmsService : Service() {
     private fun readPage(code: Int) = IpcReadPage().apply { status = code }
     private fun queryAccess(code: Int) = IpcReadAccess().apply { status = code }
 
-    private data class Session(val caller: LocalCaller, val reader: SmsReadEngine, val created: Long, val custom: Boolean)
+    private data class Session(val caller: LocalCaller, val reader: SmsReadEngine, val created: Long,
+                               val custom: Boolean, val minor: Int)
 
     private companion object {
         const val ACTION = "org.andhub.sms.ipc.BIND_V1"

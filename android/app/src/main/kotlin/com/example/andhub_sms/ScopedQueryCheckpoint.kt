@@ -1,6 +1,7 @@
 package com.example.andhub_sms
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -23,6 +24,7 @@ internal object ScopedQueryCheckpoint {
     fun timeout(normal: Long) = if (BuildConfig.SCOPED_LAB) 55_000L else normal
 
     @Suppress("DEPRECATION")
+    @SuppressLint("UnspecifiedRegisterReceiverFlag") // The legacy overload runs only below API 33, with a DUMP permission guard.
     fun register(context: Context) {
         if (!BuildConfig.SCOPED_LAB) return
         val control = object : BroadcastReceiver() {
@@ -30,7 +32,7 @@ internal object ScopedQueryCheckpoint {
                 when (intent.getStringExtra("command")) {
                     "arm" -> {
                         val surface = intent.getStringExtra("surface")
-                        if (surface != null && surface in setOf("ANDROID", "REST", "MCP")) {
+                        if (surface == "ANDROID") {
                             active.getAndSet(Hold(surface))?.release?.complete(Unit)
                         }
                     }

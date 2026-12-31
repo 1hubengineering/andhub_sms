@@ -21,6 +21,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 private object OwnerFoundationPigeonUtils {
 
+  fun createConnectionError(channelName: String): FlutterError {
+    return FlutterError("channel-error",  "Unable to establish connection on channel: '$channelName'.", "")  }
+
   fun wrapResult(result: Any?): List<Any?> {
     return listOf(result)
   }
@@ -213,6 +216,51 @@ enum class FoundationMode(val raw: Int) {
   }
 }
 
+enum class OwnerSmsInboxFolder(val raw: Int) {
+  INBOX(0),
+  PINNED(1),
+  ARCHIVED(2),
+  SENT(3);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): OwnerSmsInboxFolder? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+enum class OwnerSmsInboxAction(val raw: Int) {
+  PIN(0),
+  UNPIN(1),
+  ARCHIVE(2),
+  RESTORE(3),
+  ADD_LABEL(4),
+  REMOVE_LABEL(5);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): OwnerSmsInboxAction? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+enum class OwnerExpenseDirection(val raw: Int) {
+  DEBIT(0),
+  CREDIT(1);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): OwnerExpenseDirection? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 enum class ReadTrialState(val raw: Int) {
   PERMISSION_REQUIRED(0),
   UNARMED(1),
@@ -328,7 +376,8 @@ data class FoundationStatus (
   val mode: FoundationMode,
   val fixtureCount: Long,
   val appVersion: String? = null,
-  val hasReadTrial: Boolean
+  val hasReadTrial: Boolean,
+  val singleBeta: Boolean
 )
  {
   companion object {
@@ -337,7 +386,8 @@ data class FoundationStatus (
       val fixtureCount = pigeonVar_list[1] as Long
       val appVersion = pigeonVar_list[2] as String?
       val hasReadTrial = pigeonVar_list[3] as Boolean
-      return FoundationStatus(mode, fixtureCount, appVersion, hasReadTrial)
+      val singleBeta = pigeonVar_list[4] as Boolean
+      return FoundationStatus(mode, fixtureCount, appVersion, hasReadTrial, singleBeta)
     }
   }
   fun toList(): List<Any?> {
@@ -346,6 +396,7 @@ data class FoundationStatus (
       fixtureCount,
       appVersion,
       hasReadTrial,
+      singleBeta,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -356,7 +407,7 @@ data class FoundationStatus (
       return true
     }
     val other = other as FoundationStatus
-    return OwnerFoundationPigeonUtils.deepEquals(this.mode, other.mode) && OwnerFoundationPigeonUtils.deepEquals(this.fixtureCount, other.fixtureCount) && OwnerFoundationPigeonUtils.deepEquals(this.appVersion, other.appVersion) && OwnerFoundationPigeonUtils.deepEquals(this.hasReadTrial, other.hasReadTrial)
+    return OwnerFoundationPigeonUtils.deepEquals(this.mode, other.mode) && OwnerFoundationPigeonUtils.deepEquals(this.fixtureCount, other.fixtureCount) && OwnerFoundationPigeonUtils.deepEquals(this.appVersion, other.appVersion) && OwnerFoundationPigeonUtils.deepEquals(this.hasReadTrial, other.hasReadTrial) && OwnerFoundationPigeonUtils.deepEquals(this.singleBeta, other.singleBeta)
   }
 
   override fun hashCode(): Int {
@@ -365,10 +416,1467 @@ data class FoundationStatus (
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.fixtureCount)
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.appVersion)
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.hasReadTrial)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.singleBeta)
     return result
   }
   override fun toString(): String {
-    return "FoundationStatus(mode=$mode, fixtureCount=$fixtureCount, appVersion=$appVersion, hasReadTrial=$hasReadTrial)"
+    return "FoundationStatus(mode=$mode, fixtureCount=$fixtureCount, appVersion=$appVersion, hasReadTrial=$hasReadTrial, singleBeta=$singleBeta)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerMessagingStatus (
+  val roleHeld: Boolean,
+  val receiveGranted: Boolean,
+  val notifications: Boolean,
+  val composeRevision: Long? = null,
+  val callReplyId: String? = null,
+  val readGranted: Boolean? = null,
+  val defaultPromptDismissed: Boolean? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerMessagingStatus {
+      val roleHeld = pigeonVar_list[0] as Boolean
+      val receiveGranted = pigeonVar_list[1] as Boolean
+      val notifications = pigeonVar_list[2] as Boolean
+      val composeRevision = pigeonVar_list[3] as Long?
+      val callReplyId = pigeonVar_list[4] as String?
+      val readGranted = pigeonVar_list[5] as Boolean?
+      val defaultPromptDismissed = pigeonVar_list[6] as Boolean?
+      return OwnerMessagingStatus(roleHeld, receiveGranted, notifications, composeRevision, callReplyId, readGranted, defaultPromptDismissed)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      roleHeld,
+      receiveGranted,
+      notifications,
+      composeRevision,
+      callReplyId,
+      readGranted,
+      defaultPromptDismissed,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerMessagingStatus
+    return OwnerFoundationPigeonUtils.deepEquals(this.roleHeld, other.roleHeld) && OwnerFoundationPigeonUtils.deepEquals(this.receiveGranted, other.receiveGranted) && OwnerFoundationPigeonUtils.deepEquals(this.notifications, other.notifications) && OwnerFoundationPigeonUtils.deepEquals(this.composeRevision, other.composeRevision) && OwnerFoundationPigeonUtils.deepEquals(this.callReplyId, other.callReplyId) && OwnerFoundationPigeonUtils.deepEquals(this.readGranted, other.readGranted) && OwnerFoundationPigeonUtils.deepEquals(this.defaultPromptDismissed, other.defaultPromptDismissed)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.roleHeld)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.receiveGranted)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.notifications)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.composeRevision)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.callReplyId)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.readGranted)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.defaultPromptDismissed)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerMessagingStatus(roleHeld=$roleHeld, receiveGranted=$receiveGranted, notifications=$notifications, composeRevision=$composeRevision, callReplyId=$callReplyId, readGranted=$readGranted, defaultPromptDismissed=$defaultPromptDismissed)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerIncomingSms (
+  val sender: String,
+  val body: String,
+  val receivedAt: Long,
+  val slot: Long? = null,
+  val unread: Boolean,
+  val ref: OwnerSmsInboxCursor,
+  val pinned: Boolean,
+  val labels: List<String>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerIncomingSms {
+      val sender = pigeonVar_list[0] as String
+      val body = pigeonVar_list[1] as String
+      val receivedAt = pigeonVar_list[2] as Long
+      val slot = pigeonVar_list[3] as Long?
+      val unread = pigeonVar_list[4] as Boolean
+      val ref = pigeonVar_list[5] as OwnerSmsInboxCursor
+      val pinned = pigeonVar_list[6] as Boolean
+      val labels = pigeonVar_list[7] as List<String>
+      return OwnerIncomingSms(sender, body, receivedAt, slot, unread, ref, pinned, labels)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      sender,
+      body,
+      receivedAt,
+      slot,
+      unread,
+      ref,
+      pinned,
+      labels,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerIncomingSms
+    return OwnerFoundationPigeonUtils.deepEquals(this.sender, other.sender) && OwnerFoundationPigeonUtils.deepEquals(this.body, other.body) && OwnerFoundationPigeonUtils.deepEquals(this.receivedAt, other.receivedAt) && OwnerFoundationPigeonUtils.deepEquals(this.slot, other.slot) && OwnerFoundationPigeonUtils.deepEquals(this.unread, other.unread) && OwnerFoundationPigeonUtils.deepEquals(this.ref, other.ref) && OwnerFoundationPigeonUtils.deepEquals(this.pinned, other.pinned) && OwnerFoundationPigeonUtils.deepEquals(this.labels, other.labels)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.sender)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.body)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.receivedAt)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.slot)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.unread)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.ref)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.pinned)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.labels)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerIncomingSms(sender=$sender, body=$body, receivedAt=$receivedAt, slot=$slot, unread=$unread, ref=$ref, pinned=$pinned, labels=$labels)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsInboxCursor (
+  val receivedAt: Long,
+  val rowId: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsInboxCursor {
+      val receivedAt = pigeonVar_list[0] as Long
+      val rowId = pigeonVar_list[1] as Long
+      return OwnerSmsInboxCursor(receivedAt, rowId)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      receivedAt,
+      rowId,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsInboxCursor
+    return OwnerFoundationPigeonUtils.deepEquals(this.receivedAt, other.receivedAt) && OwnerFoundationPigeonUtils.deepEquals(this.rowId, other.rowId)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.receivedAt)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.rowId)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsInboxCursor(receivedAt=$receivedAt, rowId=$rowId)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsInboxQuery (
+  val search: String,
+  val newestFirst: Boolean,
+  val unreadOnly: Boolean,
+  val slot: Long? = null,
+  val since: Long? = null,
+  val after: OwnerSmsInboxCursor? = null,
+  val folder: OwnerSmsInboxFolder,
+  val label: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsInboxQuery {
+      val search = pigeonVar_list[0] as String
+      val newestFirst = pigeonVar_list[1] as Boolean
+      val unreadOnly = pigeonVar_list[2] as Boolean
+      val slot = pigeonVar_list[3] as Long?
+      val since = pigeonVar_list[4] as Long?
+      val after = pigeonVar_list[5] as OwnerSmsInboxCursor?
+      val folder = pigeonVar_list[6] as OwnerSmsInboxFolder
+      val label = pigeonVar_list[7] as String?
+      return OwnerSmsInboxQuery(search, newestFirst, unreadOnly, slot, since, after, folder, label)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      search,
+      newestFirst,
+      unreadOnly,
+      slot,
+      since,
+      after,
+      folder,
+      label,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsInboxQuery
+    return OwnerFoundationPigeonUtils.deepEquals(this.search, other.search) && OwnerFoundationPigeonUtils.deepEquals(this.newestFirst, other.newestFirst) && OwnerFoundationPigeonUtils.deepEquals(this.unreadOnly, other.unreadOnly) && OwnerFoundationPigeonUtils.deepEquals(this.slot, other.slot) && OwnerFoundationPigeonUtils.deepEquals(this.since, other.since) && OwnerFoundationPigeonUtils.deepEquals(this.after, other.after) && OwnerFoundationPigeonUtils.deepEquals(this.folder, other.folder) && OwnerFoundationPigeonUtils.deepEquals(this.label, other.label)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.search)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.newestFirst)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.unreadOnly)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.slot)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.since)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.after)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.folder)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.label)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsInboxQuery(search=$search, newestFirst=$newestFirst, unreadOnly=$unreadOnly, slot=$slot, since=$since, after=$after, folder=$folder, label=$label)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsInboxPage (
+  val rows: List<OwnerIncomingSms>,
+  val next: OwnerSmsInboxCursor? = null,
+  val labels: List<String>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsInboxPage {
+      val rows = pigeonVar_list[0] as List<OwnerIncomingSms>
+      val next = pigeonVar_list[1] as OwnerSmsInboxCursor?
+      val labels = pigeonVar_list[2] as List<String>
+      return OwnerSmsInboxPage(rows, next, labels)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      rows,
+      next,
+      labels,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsInboxPage
+    return OwnerFoundationPigeonUtils.deepEquals(this.rows, other.rows) && OwnerFoundationPigeonUtils.deepEquals(this.next, other.next) && OwnerFoundationPigeonUtils.deepEquals(this.labels, other.labels)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.rows)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.next)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.labels)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsInboxPage(rows=$rows, next=$next, labels=$labels)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsConversation (
+  val key: String,
+  val address: String,
+  val contactName: String? = null,
+  val preview: String,
+  val timestamp: Long,
+  val slot: Long? = null,
+  val unreadCount: Long,
+  val outgoing: Boolean,
+  val replyAddress: String? = null,
+  val replySlot: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsConversation {
+      val key = pigeonVar_list[0] as String
+      val address = pigeonVar_list[1] as String
+      val contactName = pigeonVar_list[2] as String?
+      val preview = pigeonVar_list[3] as String
+      val timestamp = pigeonVar_list[4] as Long
+      val slot = pigeonVar_list[5] as Long?
+      val unreadCount = pigeonVar_list[6] as Long
+      val outgoing = pigeonVar_list[7] as Boolean
+      val replyAddress = pigeonVar_list[8] as String?
+      val replySlot = pigeonVar_list[9] as Long?
+      return OwnerSmsConversation(key, address, contactName, preview, timestamp, slot, unreadCount, outgoing, replyAddress, replySlot)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      key,
+      address,
+      contactName,
+      preview,
+      timestamp,
+      slot,
+      unreadCount,
+      outgoing,
+      replyAddress,
+      replySlot,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsConversation
+    return OwnerFoundationPigeonUtils.deepEquals(this.key, other.key) && OwnerFoundationPigeonUtils.deepEquals(this.address, other.address) && OwnerFoundationPigeonUtils.deepEquals(this.contactName, other.contactName) && OwnerFoundationPigeonUtils.deepEquals(this.preview, other.preview) && OwnerFoundationPigeonUtils.deepEquals(this.timestamp, other.timestamp) && OwnerFoundationPigeonUtils.deepEquals(this.slot, other.slot) && OwnerFoundationPigeonUtils.deepEquals(this.unreadCount, other.unreadCount) && OwnerFoundationPigeonUtils.deepEquals(this.outgoing, other.outgoing) && OwnerFoundationPigeonUtils.deepEquals(this.replyAddress, other.replyAddress) && OwnerFoundationPigeonUtils.deepEquals(this.replySlot, other.replySlot)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.key)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.address)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.contactName)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.preview)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.timestamp)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.slot)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.unreadCount)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.outgoing)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.replyAddress)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.replySlot)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsConversation(key=$key, address=$address, contactName=$contactName, preview=$preview, timestamp=$timestamp, slot=$slot, unreadCount=$unreadCount, outgoing=$outgoing, replyAddress=$replyAddress, replySlot=$replySlot)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsConversationsPage (
+  val rows: List<OwnerSmsConversation>,
+  val next: OwnerSmsInboxCursor? = null,
+  val contactsGranted: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsConversationsPage {
+      val rows = pigeonVar_list[0] as List<OwnerSmsConversation>
+      val next = pigeonVar_list[1] as OwnerSmsInboxCursor?
+      val contactsGranted = pigeonVar_list[2] as Boolean
+      return OwnerSmsConversationsPage(rows, next, contactsGranted)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      rows,
+      next,
+      contactsGranted,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsConversationsPage
+    return OwnerFoundationPigeonUtils.deepEquals(this.rows, other.rows) && OwnerFoundationPigeonUtils.deepEquals(this.next, other.next) && OwnerFoundationPigeonUtils.deepEquals(this.contactsGranted, other.contactsGranted)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.rows)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.next)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.contactsGranted)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsConversationsPage(rows=$rows, next=$next, contactsGranted=$contactsGranted)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsThreadMessage (
+  val message: OwnerIncomingSms,
+  val outgoing: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsThreadMessage {
+      val message = pigeonVar_list[0] as OwnerIncomingSms
+      val outgoing = pigeonVar_list[1] as Boolean
+      return OwnerSmsThreadMessage(message, outgoing)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      message,
+      outgoing,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsThreadMessage
+    return OwnerFoundationPigeonUtils.deepEquals(this.message, other.message) && OwnerFoundationPigeonUtils.deepEquals(this.outgoing, other.outgoing)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.message)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.outgoing)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsThreadMessage(message=$message, outgoing=$outgoing)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsThreadPage (
+  val rows: List<OwnerSmsThreadMessage>,
+  val next: OwnerSmsInboxCursor? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsThreadPage {
+      val rows = pigeonVar_list[0] as List<OwnerSmsThreadMessage>
+      val next = pigeonVar_list[1] as OwnerSmsInboxCursor?
+      return OwnerSmsThreadPage(rows, next)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      rows,
+      next,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsThreadPage
+    return OwnerFoundationPigeonUtils.deepEquals(this.rows, other.rows) && OwnerFoundationPigeonUtils.deepEquals(this.next, other.next)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.rows)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.next)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsThreadPage(rows=$rows, next=$next)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExportQuery (
+  val senderAddresses: List<String>,
+  val keyword: String,
+  val matchMode: String,
+  val excludedKeywords: String,
+  val direction: String,
+  val startMillis: Long? = null,
+  val endMillisExclusive: Long? = null,
+  val simId: String? = null,
+  val unreadFilter: String,
+  val organization: String,
+  val label: String? = null,
+  val oldestFirst: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExportQuery {
+      val senderAddresses = pigeonVar_list[0] as List<String>
+      val keyword = pigeonVar_list[1] as String
+      val matchMode = pigeonVar_list[2] as String
+      val excludedKeywords = pigeonVar_list[3] as String
+      val direction = pigeonVar_list[4] as String
+      val startMillis = pigeonVar_list[5] as Long?
+      val endMillisExclusive = pigeonVar_list[6] as Long?
+      val simId = pigeonVar_list[7] as String?
+      val unreadFilter = pigeonVar_list[8] as String
+      val organization = pigeonVar_list[9] as String
+      val label = pigeonVar_list[10] as String?
+      val oldestFirst = pigeonVar_list[11] as Boolean
+      return OwnerExportQuery(senderAddresses, keyword, matchMode, excludedKeywords, direction, startMillis, endMillisExclusive, simId, unreadFilter, organization, label, oldestFirst)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      senderAddresses,
+      keyword,
+      matchMode,
+      excludedKeywords,
+      direction,
+      startMillis,
+      endMillisExclusive,
+      simId,
+      unreadFilter,
+      organization,
+      label,
+      oldestFirst,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExportQuery
+    return OwnerFoundationPigeonUtils.deepEquals(this.senderAddresses, other.senderAddresses) && OwnerFoundationPigeonUtils.deepEquals(this.keyword, other.keyword) && OwnerFoundationPigeonUtils.deepEquals(this.matchMode, other.matchMode) && OwnerFoundationPigeonUtils.deepEquals(this.excludedKeywords, other.excludedKeywords) && OwnerFoundationPigeonUtils.deepEquals(this.direction, other.direction) && OwnerFoundationPigeonUtils.deepEquals(this.startMillis, other.startMillis) && OwnerFoundationPigeonUtils.deepEquals(this.endMillisExclusive, other.endMillisExclusive) && OwnerFoundationPigeonUtils.deepEquals(this.simId, other.simId) && OwnerFoundationPigeonUtils.deepEquals(this.unreadFilter, other.unreadFilter) && OwnerFoundationPigeonUtils.deepEquals(this.organization, other.organization) && OwnerFoundationPigeonUtils.deepEquals(this.label, other.label) && OwnerFoundationPigeonUtils.deepEquals(this.oldestFirst, other.oldestFirst)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.senderAddresses)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.keyword)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.matchMode)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.excludedKeywords)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.direction)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.startMillis)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.endMillisExclusive)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.simId)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.unreadFilter)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.organization)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.label)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.oldestFirst)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExportQuery(senderAddresses=$senderAddresses, keyword=$keyword, matchMode=$matchMode, excludedKeywords=$excludedKeywords, direction=$direction, startMillis=$startMillis, endMillisExclusive=$endMillisExclusive, simId=$simId, unreadFilter=$unreadFilter, organization=$organization, label=$label, oldestFirst=$oldestFirst)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExportRow (
+  val key: String,
+  val address: String? = null,
+  val timestampMillis: Long,
+  val direction: String,
+  val simId: String? = null,
+  val body: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExportRow {
+      val key = pigeonVar_list[0] as String
+      val address = pigeonVar_list[1] as String?
+      val timestampMillis = pigeonVar_list[2] as Long
+      val direction = pigeonVar_list[3] as String
+      val simId = pigeonVar_list[4] as String?
+      val body = pigeonVar_list[5] as String
+      return OwnerExportRow(key, address, timestampMillis, direction, simId, body)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      key,
+      address,
+      timestampMillis,
+      direction,
+      simId,
+      body,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExportRow
+    return OwnerFoundationPigeonUtils.deepEquals(this.key, other.key) && OwnerFoundationPigeonUtils.deepEquals(this.address, other.address) && OwnerFoundationPigeonUtils.deepEquals(this.timestampMillis, other.timestampMillis) && OwnerFoundationPigeonUtils.deepEquals(this.direction, other.direction) && OwnerFoundationPigeonUtils.deepEquals(this.simId, other.simId) && OwnerFoundationPigeonUtils.deepEquals(this.body, other.body)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.key)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.address)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.timestampMillis)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.direction)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.simId)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.body)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExportRow(key=$key, address=$address, timestampMillis=$timestampMillis, direction=$direction, simId=$simId, body=$body)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExportSearchResult (
+  val matchCount: Long,
+  val omittedOversized: Long,
+  val labels: List<String>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExportSearchResult {
+      val matchCount = pigeonVar_list[0] as Long
+      val omittedOversized = pigeonVar_list[1] as Long
+      val labels = pigeonVar_list[2] as List<String>
+      return OwnerExportSearchResult(matchCount, omittedOversized, labels)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      matchCount,
+      omittedOversized,
+      labels,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExportSearchResult
+    return OwnerFoundationPigeonUtils.deepEquals(this.matchCount, other.matchCount) && OwnerFoundationPigeonUtils.deepEquals(this.omittedOversized, other.omittedOversized) && OwnerFoundationPigeonUtils.deepEquals(this.labels, other.labels)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.matchCount)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.omittedOversized)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.labels)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExportSearchResult(matchCount=$matchCount, omittedOversized=$omittedOversized, labels=$labels)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExportProgress (
+  val scanned: Long,
+  val matched: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExportProgress {
+      val scanned = pigeonVar_list[0] as Long
+      val matched = pigeonVar_list[1] as Long
+      return OwnerExportProgress(scanned, matched)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      scanned,
+      matched,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExportProgress
+    return OwnerFoundationPigeonUtils.deepEquals(this.scanned, other.scanned) && OwnerFoundationPigeonUtils.deepEquals(this.matched, other.matched)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.scanned)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.matched)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExportProgress(scanned=$scanned, matched=$matched)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExportSelection (
+  val allMatches: Boolean,
+  val keys: List<String>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExportSelection {
+      val allMatches = pigeonVar_list[0] as Boolean
+      val keys = pigeonVar_list[1] as List<String>
+      return OwnerExportSelection(allMatches, keys)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      allMatches,
+      keys,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExportSelection
+    return OwnerFoundationPigeonUtils.deepEquals(this.allMatches, other.allMatches) && OwnerFoundationPigeonUtils.deepEquals(this.keys, other.keys)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.allMatches)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.keys)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExportSelection(allMatches=$allMatches, keys=$keys)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExportPreview (
+  val json: String,
+  val shownCount: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExportPreview {
+      val json = pigeonVar_list[0] as String
+      val shownCount = pigeonVar_list[1] as Long
+      return OwnerExportPreview(json, shownCount)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      json,
+      shownCount,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExportPreview
+    return OwnerFoundationPigeonUtils.deepEquals(this.json, other.json) && OwnerFoundationPigeonUtils.deepEquals(this.shownCount, other.shownCount)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.json)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.shownCount)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExportPreview(json=$json, shownCount=$shownCount)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsDeleteReview (
+  val id: String,
+  val count: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsDeleteReview {
+      val id = pigeonVar_list[0] as String
+      val count = pigeonVar_list[1] as Long
+      return OwnerSmsDeleteReview(id, count)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      count,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsDeleteReview
+    return OwnerFoundationPigeonUtils.deepEquals(this.id, other.id) && OwnerFoundationPigeonUtils.deepEquals(this.count, other.count)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.id)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.count)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsDeleteReview(id=$id, count=$count)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SystemSmsDraft (
+  val recipient: String,
+  val body: String,
+  val multimedia: Boolean,
+  val callReply: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SystemSmsDraft {
+      val recipient = pigeonVar_list[0] as String
+      val body = pigeonVar_list[1] as String
+      val multimedia = pigeonVar_list[2] as Boolean
+      val callReply = pigeonVar_list[3] as Boolean
+      return SystemSmsDraft(recipient, body, multimedia, callReply)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      recipient,
+      body,
+      multimedia,
+      callReply,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SystemSmsDraft
+    return OwnerFoundationPigeonUtils.deepEquals(this.recipient, other.recipient) && OwnerFoundationPigeonUtils.deepEquals(this.body, other.body) && OwnerFoundationPigeonUtils.deepEquals(this.multimedia, other.multimedia) && OwnerFoundationPigeonUtils.deepEquals(this.callReply, other.callReply)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.recipient)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.body)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.multimedia)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.callReply)
+    return result
+  }
+  override fun toString(): String {
+    return "SystemSmsDraft(recipient=$recipient, body=$body, multimedia=$multimedia, callReply=$callReply)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExpenseEntry (
+  val rowId: Long,
+  val sender: String,
+  val receivedAt: Long,
+  val minorUnits: Long? = null,
+  val direction: OwnerExpenseDirection? = null,
+  val transactionKind: String? = null,
+  val counterparty: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExpenseEntry {
+      val rowId = pigeonVar_list[0] as Long
+      val sender = pigeonVar_list[1] as String
+      val receivedAt = pigeonVar_list[2] as Long
+      val minorUnits = pigeonVar_list[3] as Long?
+      val direction = pigeonVar_list[4] as OwnerExpenseDirection?
+      val transactionKind = pigeonVar_list[5] as String?
+      val counterparty = pigeonVar_list[6] as String?
+      return OwnerExpenseEntry(rowId, sender, receivedAt, minorUnits, direction, transactionKind, counterparty)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      rowId,
+      sender,
+      receivedAt,
+      minorUnits,
+      direction,
+      transactionKind,
+      counterparty,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExpenseEntry
+    return OwnerFoundationPigeonUtils.deepEquals(this.rowId, other.rowId) && OwnerFoundationPigeonUtils.deepEquals(this.sender, other.sender) && OwnerFoundationPigeonUtils.deepEquals(this.receivedAt, other.receivedAt) && OwnerFoundationPigeonUtils.deepEquals(this.minorUnits, other.minorUnits) && OwnerFoundationPigeonUtils.deepEquals(this.direction, other.direction) && OwnerFoundationPigeonUtils.deepEquals(this.transactionKind, other.transactionKind) && OwnerFoundationPigeonUtils.deepEquals(this.counterparty, other.counterparty)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.rowId)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.sender)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.receivedAt)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.minorUnits)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.direction)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.transactionKind)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.counterparty)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExpenseEntry(rowId=$rowId, sender=$sender, receivedAt=$receivedAt, minorUnits=$minorUnits, direction=$direction, transactionKind=$transactionKind, counterparty=$counterparty)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExpenseDetails (
+  val originalSms: String,
+  val fromName: String? = null,
+  val fromPhone: String? = null,
+  val fromAccount: String? = null,
+  val toName: String? = null,
+  val toPhone: String? = null,
+  val toAccount: String? = null,
+  val feeMinorUnits: Long? = null,
+  val balanceMinorUnits: Long? = null,
+  val reference: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExpenseDetails {
+      val originalSms = pigeonVar_list[0] as String
+      val fromName = pigeonVar_list[1] as String?
+      val fromPhone = pigeonVar_list[2] as String?
+      val fromAccount = pigeonVar_list[3] as String?
+      val toName = pigeonVar_list[4] as String?
+      val toPhone = pigeonVar_list[5] as String?
+      val toAccount = pigeonVar_list[6] as String?
+      val feeMinorUnits = pigeonVar_list[7] as Long?
+      val balanceMinorUnits = pigeonVar_list[8] as Long?
+      val reference = pigeonVar_list[9] as String?
+      return OwnerExpenseDetails(originalSms, fromName, fromPhone, fromAccount, toName, toPhone, toAccount, feeMinorUnits, balanceMinorUnits, reference)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      originalSms,
+      fromName,
+      fromPhone,
+      fromAccount,
+      toName,
+      toPhone,
+      toAccount,
+      feeMinorUnits,
+      balanceMinorUnits,
+      reference,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExpenseDetails
+    return OwnerFoundationPigeonUtils.deepEquals(this.originalSms, other.originalSms) && OwnerFoundationPigeonUtils.deepEquals(this.fromName, other.fromName) && OwnerFoundationPigeonUtils.deepEquals(this.fromPhone, other.fromPhone) && OwnerFoundationPigeonUtils.deepEquals(this.fromAccount, other.fromAccount) && OwnerFoundationPigeonUtils.deepEquals(this.toName, other.toName) && OwnerFoundationPigeonUtils.deepEquals(this.toPhone, other.toPhone) && OwnerFoundationPigeonUtils.deepEquals(this.toAccount, other.toAccount) && OwnerFoundationPigeonUtils.deepEquals(this.feeMinorUnits, other.feeMinorUnits) && OwnerFoundationPigeonUtils.deepEquals(this.balanceMinorUnits, other.balanceMinorUnits) && OwnerFoundationPigeonUtils.deepEquals(this.reference, other.reference)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.originalSms)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.fromName)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.fromPhone)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.fromAccount)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.toName)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.toPhone)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.toAccount)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.feeMinorUnits)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.balanceMinorUnits)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.reference)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExpenseDetails(originalSms=$originalSms, fromName=$fromName, fromPhone=$fromPhone, fromAccount=$fromAccount, toName=$toName, toPhone=$toPhone, toAccount=$toAccount, feeMinorUnits=$feeMinorUnits, balanceMinorUnits=$balanceMinorUnits, reference=$reference)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExpenseAudit (
+  val entries: List<OwnerExpenseEntry>,
+  val truncated: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExpenseAudit {
+      val entries = pigeonVar_list[0] as List<OwnerExpenseEntry>
+      val truncated = pigeonVar_list[1] as Boolean
+      return OwnerExpenseAudit(entries, truncated)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      entries,
+      truncated,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExpenseAudit
+    return OwnerFoundationPigeonUtils.deepEquals(this.entries, other.entries) && OwnerFoundationPigeonUtils.deepEquals(this.truncated, other.truncated)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.entries)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.truncated)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExpenseAudit(entries=$entries, truncated=$truncated)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerExpenseRule (
+  val prefix: String,
+  val suffix: String,
+  val direction: OwnerExpenseDirection
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerExpenseRule {
+      val prefix = pigeonVar_list[0] as String
+      val suffix = pigeonVar_list[1] as String
+      val direction = pigeonVar_list[2] as OwnerExpenseDirection
+      return OwnerExpenseRule(prefix, suffix, direction)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      prefix,
+      suffix,
+      direction,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerExpenseRule
+    return OwnerFoundationPigeonUtils.deepEquals(this.prefix, other.prefix) && OwnerFoundationPigeonUtils.deepEquals(this.suffix, other.suffix) && OwnerFoundationPigeonUtils.deepEquals(this.direction, other.direction)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.prefix)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.suffix)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.direction)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerExpenseRule(prefix=$prefix, suffix=$suffix, direction=$direction)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SendLabDraft (
+  val id: String,
+  val client: String,
+  val recipient: String,
+  val body: String,
+  val sim: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SendLabDraft {
+      val id = pigeonVar_list[0] as String
+      val client = pigeonVar_list[1] as String
+      val recipient = pigeonVar_list[2] as String
+      val body = pigeonVar_list[3] as String
+      val sim = pigeonVar_list[4] as String
+      return SendLabDraft(id, client, recipient, body, sim)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      client,
+      recipient,
+      body,
+      sim,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SendLabDraft
+    return OwnerFoundationPigeonUtils.deepEquals(this.id, other.id) && OwnerFoundationPigeonUtils.deepEquals(this.client, other.client) && OwnerFoundationPigeonUtils.deepEquals(this.recipient, other.recipient) && OwnerFoundationPigeonUtils.deepEquals(this.body, other.body) && OwnerFoundationPigeonUtils.deepEquals(this.sim, other.sim)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.id)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.client)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.recipient)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.body)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.sim)
+    return result
+  }
+  override fun toString(): String {
+    return "SendLabDraft(id=$id, client=$client, recipient=$recipient, body=$body, sim=$sim)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SmsComposerSnapshot (
+  val permitted: Boolean,
+  val activeSlots: List<Long>,
+  val suggestedSlot: Long? = null,
+  val pending: SendLabDraft? = null,
+  val actions: List<CarrierLabAction>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SmsComposerSnapshot {
+      val permitted = pigeonVar_list[0] as Boolean
+      val activeSlots = pigeonVar_list[1] as List<Long>
+      val suggestedSlot = pigeonVar_list[2] as Long?
+      val pending = pigeonVar_list[3] as SendLabDraft?
+      val actions = pigeonVar_list[4] as List<CarrierLabAction>
+      return SmsComposerSnapshot(permitted, activeSlots, suggestedSlot, pending, actions)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      permitted,
+      activeSlots,
+      suggestedSlot,
+      pending,
+      actions,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SmsComposerSnapshot
+    return OwnerFoundationPigeonUtils.deepEquals(this.permitted, other.permitted) && OwnerFoundationPigeonUtils.deepEquals(this.activeSlots, other.activeSlots) && OwnerFoundationPigeonUtils.deepEquals(this.suggestedSlot, other.suggestedSlot) && OwnerFoundationPigeonUtils.deepEquals(this.pending, other.pending) && OwnerFoundationPigeonUtils.deepEquals(this.actions, other.actions)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.permitted)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.activeSlots)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.suggestedSlot)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.pending)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.actions)
+    return result
+  }
+  override fun toString(): String {
+    return "SmsComposerSnapshot(permitted=$permitted, activeSlots=$activeSlots, suggestedSlot=$suggestedSlot, pending=$pending, actions=$actions)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsSubmission (
+  val id: String? = null,
+  val error: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsSubmission {
+      val id = pigeonVar_list[0] as String?
+      val error = pigeonVar_list[1] as String?
+      return OwnerSmsSubmission(id, error)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      error,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsSubmission
+    return OwnerFoundationPigeonUtils.deepEquals(this.id, other.id) && OwnerFoundationPigeonUtils.deepEquals(this.error, other.error)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.id)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.error)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsSubmission(id=$id, error=$error)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSimProfile (
+  val slot: Long,
+  val subscription: String,
+  val label: String,
+  val number: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSimProfile {
+      val slot = pigeonVar_list[0] as Long
+      val subscription = pigeonVar_list[1] as String
+      val label = pigeonVar_list[2] as String
+      val number = pigeonVar_list[3] as String
+      return OwnerSimProfile(slot, subscription, label, number)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      slot,
+      subscription,
+      label,
+      number,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSimProfile
+    return OwnerFoundationPigeonUtils.deepEquals(this.slot, other.slot) && OwnerFoundationPigeonUtils.deepEquals(this.subscription, other.subscription) && OwnerFoundationPigeonUtils.deepEquals(this.label, other.label) && OwnerFoundationPigeonUtils.deepEquals(this.number, other.number)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.slot)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.subscription)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.label)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.number)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSimProfile(slot=$slot, subscription=$subscription, label=$label, number=$number)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OwnerSmsProfile (
+  val name: String,
+  val sims: List<OwnerSimProfile>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OwnerSmsProfile {
+      val name = pigeonVar_list[0] as String
+      val sims = pigeonVar_list[1] as List<OwnerSimProfile>
+      return OwnerSmsProfile(name, sims)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      name,
+      sims,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OwnerSmsProfile
+    return OwnerFoundationPigeonUtils.deepEquals(this.name, other.name) && OwnerFoundationPigeonUtils.deepEquals(this.sims, other.sims)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.name)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.sims)
+    return result
+  }
+  override fun toString(): String {
+    return "OwnerSmsProfile(name=$name, sims=$sims)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SendLabSnapshot (
+  val allowed: List<String>,
+  val pending: List<SendLabDraft>,
+  val submitted: Long,
+  val carrierEnabled: Boolean,
+  val carrierPermitted: Boolean,
+  val carrierActions: List<CarrierLabAction>,
+  val androidSending: Boolean? = null,
+  val mcpSending: Boolean? = null,
+  val mcpSubmitted: Long? = null,
+  val directSending: Boolean? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SendLabSnapshot {
+      val allowed = pigeonVar_list[0] as List<String>
+      val pending = pigeonVar_list[1] as List<SendLabDraft>
+      val submitted = pigeonVar_list[2] as Long
+      val carrierEnabled = pigeonVar_list[3] as Boolean
+      val carrierPermitted = pigeonVar_list[4] as Boolean
+      val carrierActions = pigeonVar_list[5] as List<CarrierLabAction>
+      val androidSending = pigeonVar_list[6] as Boolean?
+      val mcpSending = pigeonVar_list[7] as Boolean?
+      val mcpSubmitted = pigeonVar_list[8] as Long?
+      val directSending = pigeonVar_list[9] as Boolean?
+      return SendLabSnapshot(allowed, pending, submitted, carrierEnabled, carrierPermitted, carrierActions, androidSending, mcpSending, mcpSubmitted, directSending)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      allowed,
+      pending,
+      submitted,
+      carrierEnabled,
+      carrierPermitted,
+      carrierActions,
+      androidSending,
+      mcpSending,
+      mcpSubmitted,
+      directSending,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SendLabSnapshot
+    return OwnerFoundationPigeonUtils.deepEquals(this.allowed, other.allowed) && OwnerFoundationPigeonUtils.deepEquals(this.pending, other.pending) && OwnerFoundationPigeonUtils.deepEquals(this.submitted, other.submitted) && OwnerFoundationPigeonUtils.deepEquals(this.carrierEnabled, other.carrierEnabled) && OwnerFoundationPigeonUtils.deepEquals(this.carrierPermitted, other.carrierPermitted) && OwnerFoundationPigeonUtils.deepEquals(this.carrierActions, other.carrierActions) && OwnerFoundationPigeonUtils.deepEquals(this.androidSending, other.androidSending) && OwnerFoundationPigeonUtils.deepEquals(this.mcpSending, other.mcpSending) && OwnerFoundationPigeonUtils.deepEquals(this.mcpSubmitted, other.mcpSubmitted) && OwnerFoundationPigeonUtils.deepEquals(this.directSending, other.directSending)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.allowed)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.pending)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.submitted)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.carrierEnabled)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.carrierPermitted)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.carrierActions)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.androidSending)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.mcpSending)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.mcpSubmitted)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.directSending)
+    return result
+  }
+  override fun toString(): String {
+    return "SendLabSnapshot(allowed=$allowed, pending=$pending, submitted=$submitted, carrierEnabled=$carrierEnabled, carrierPermitted=$carrierPermitted, carrierActions=$carrierActions, androidSending=$androidSending, mcpSending=$mcpSending, mcpSubmitted=$mcpSubmitted, directSending=$directSending)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class CarrierLabAction (
+  val draftId: String,
+  val sim: String,
+  val state: String,
+  val result: Long? = null,
+  val sentHistorySaved: Boolean? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CarrierLabAction {
+      val draftId = pigeonVar_list[0] as String
+      val sim = pigeonVar_list[1] as String
+      val state = pigeonVar_list[2] as String
+      val result = pigeonVar_list[3] as Long?
+      val sentHistorySaved = pigeonVar_list[4] as Boolean?
+      return CarrierLabAction(draftId, sim, state, result, sentHistorySaved)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      draftId,
+      sim,
+      state,
+      result,
+      sentHistorySaved,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CarrierLabAction
+    return OwnerFoundationPigeonUtils.deepEquals(this.draftId, other.draftId) && OwnerFoundationPigeonUtils.deepEquals(this.sim, other.sim) && OwnerFoundationPigeonUtils.deepEquals(this.state, other.state) && OwnerFoundationPigeonUtils.deepEquals(this.result, other.result) && OwnerFoundationPigeonUtils.deepEquals(this.sentHistorySaved, other.sentHistorySaved)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.draftId)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.sim)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.state)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.result)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.sentHistorySaved)
+    return result
+  }
+  override fun toString(): String {
+    return "CarrierLabAction(draftId=$draftId, sim=$sim, state=$state, result=$result, sentHistorySaved=$sentHistorySaved)"
   }
 }
 
@@ -661,20 +2169,23 @@ data class SampleProbe (
 /** Generated class from Pigeon that represents data sent in messages. */
 data class LoopbackLease (
   val bearer: String,
-  val durationMillis: Long
+  val durationMillis: Long,
+  val serverCertificatePem: String? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): LoopbackLease {
       val bearer = pigeonVar_list[0] as String
       val durationMillis = pigeonVar_list[1] as Long
-      return LoopbackLease(bearer, durationMillis)
+      val serverCertificatePem = pigeonVar_list[2] as String?
+      return LoopbackLease(bearer, durationMillis, serverCertificatePem)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       bearer,
       durationMillis,
+      serverCertificatePem,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -685,17 +2196,18 @@ data class LoopbackLease (
       return true
     }
     val other = other as LoopbackLease
-    return OwnerFoundationPigeonUtils.deepEquals(this.bearer, other.bearer) && OwnerFoundationPigeonUtils.deepEquals(this.durationMillis, other.durationMillis)
+    return OwnerFoundationPigeonUtils.deepEquals(this.bearer, other.bearer) && OwnerFoundationPigeonUtils.deepEquals(this.durationMillis, other.durationMillis) && OwnerFoundationPigeonUtils.deepEquals(this.serverCertificatePem, other.serverCertificatePem)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.bearer)
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.durationMillis)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.serverCertificatePem)
     return result
   }
   override fun toString(): String {
-    return "LoopbackLease(bearer=$bearer, durationMillis=$durationMillis)"
+    return "LoopbackLease(bearer=$bearer, durationMillis=$durationMillis, serverCertificatePem=$serverCertificatePem)"
   }
 }
 
@@ -751,7 +2263,8 @@ data class QueryScope (
   val operations: List<String>,
   val verification: Boolean,
   val from: Long? = null,
-  val until: Long? = null
+  val until: Long? = null,
+  val readInbox: Boolean? = null
 )
  {
   companion object {
@@ -766,7 +2279,8 @@ data class QueryScope (
       val verification = pigeonVar_list[7] as Boolean
       val from = pigeonVar_list[8] as Long?
       val until = pigeonVar_list[9] as Long?
-      return QueryScope(label, senders, allSenders, sims, directions, fields, operations, verification, from, until)
+      val readInbox = pigeonVar_list[10] as Boolean?
+      return QueryScope(label, senders, allSenders, sims, directions, fields, operations, verification, from, until, readInbox)
     }
   }
   fun toList(): List<Any?> {
@@ -781,6 +2295,7 @@ data class QueryScope (
       verification,
       from,
       until,
+      readInbox,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -791,7 +2306,7 @@ data class QueryScope (
       return true
     }
     val other = other as QueryScope
-    return OwnerFoundationPigeonUtils.deepEquals(this.label, other.label) && OwnerFoundationPigeonUtils.deepEquals(this.senders, other.senders) && OwnerFoundationPigeonUtils.deepEquals(this.allSenders, other.allSenders) && OwnerFoundationPigeonUtils.deepEquals(this.sims, other.sims) && OwnerFoundationPigeonUtils.deepEquals(this.directions, other.directions) && OwnerFoundationPigeonUtils.deepEquals(this.fields, other.fields) && OwnerFoundationPigeonUtils.deepEquals(this.operations, other.operations) && OwnerFoundationPigeonUtils.deepEquals(this.verification, other.verification) && OwnerFoundationPigeonUtils.deepEquals(this.from, other.from) && OwnerFoundationPigeonUtils.deepEquals(this.until, other.until)
+    return OwnerFoundationPigeonUtils.deepEquals(this.label, other.label) && OwnerFoundationPigeonUtils.deepEquals(this.senders, other.senders) && OwnerFoundationPigeonUtils.deepEquals(this.allSenders, other.allSenders) && OwnerFoundationPigeonUtils.deepEquals(this.sims, other.sims) && OwnerFoundationPigeonUtils.deepEquals(this.directions, other.directions) && OwnerFoundationPigeonUtils.deepEquals(this.fields, other.fields) && OwnerFoundationPigeonUtils.deepEquals(this.operations, other.operations) && OwnerFoundationPigeonUtils.deepEquals(this.verification, other.verification) && OwnerFoundationPigeonUtils.deepEquals(this.from, other.from) && OwnerFoundationPigeonUtils.deepEquals(this.until, other.until) && OwnerFoundationPigeonUtils.deepEquals(this.readInbox, other.readInbox)
   }
 
   override fun hashCode(): Int {
@@ -806,10 +2321,11 @@ data class QueryScope (
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.verification)
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.from)
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.until)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.readInbox)
     return result
   }
   override fun toString(): String {
-    return "QueryScope(label=$label, senders=$senders, allSenders=$allSenders, sims=$sims, directions=$directions, fields=$fields, operations=$operations, verification=$verification, from=$from, until=$until)"
+    return "QueryScope(label=$label, senders=$senders, allSenders=$allSenders, sims=$sims, directions=$directions, fields=$fields, operations=$operations, verification=$verification, from=$from, until=$until, readInbox=$readInbox)"
   }
 }
 
@@ -873,7 +2389,9 @@ data class InboxQueryStatus (
   val slots: List<Long>,
   val tag: String? = null,
   val until: Long? = null,
-  val beta: Boolean? = null
+  val beta: Boolean? = null,
+  val androidClients: List<QueryClient>? = null,
+  val mcpLocal: Boolean? = null
 )
  {
   companion object {
@@ -884,7 +2402,9 @@ data class InboxQueryStatus (
       val tag = pigeonVar_list[3] as String?
       val until = pigeonVar_list[4] as Long?
       val beta = pigeonVar_list[5] as Boolean?
-      return InboxQueryStatus(readGranted, simGranted, slots, tag, until, beta)
+      val androidClients = pigeonVar_list[6] as List<QueryClient>?
+      val mcpLocal = pigeonVar_list[7] as Boolean?
+      return InboxQueryStatus(readGranted, simGranted, slots, tag, until, beta, androidClients, mcpLocal)
     }
   }
   fun toList(): List<Any?> {
@@ -895,6 +2415,8 @@ data class InboxQueryStatus (
       tag,
       until,
       beta,
+      androidClients,
+      mcpLocal,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -905,7 +2427,7 @@ data class InboxQueryStatus (
       return true
     }
     val other = other as InboxQueryStatus
-    return OwnerFoundationPigeonUtils.deepEquals(this.readGranted, other.readGranted) && OwnerFoundationPigeonUtils.deepEquals(this.simGranted, other.simGranted) && OwnerFoundationPigeonUtils.deepEquals(this.slots, other.slots) && OwnerFoundationPigeonUtils.deepEquals(this.tag, other.tag) && OwnerFoundationPigeonUtils.deepEquals(this.until, other.until) && OwnerFoundationPigeonUtils.deepEquals(this.beta, other.beta)
+    return OwnerFoundationPigeonUtils.deepEquals(this.readGranted, other.readGranted) && OwnerFoundationPigeonUtils.deepEquals(this.simGranted, other.simGranted) && OwnerFoundationPigeonUtils.deepEquals(this.slots, other.slots) && OwnerFoundationPigeonUtils.deepEquals(this.tag, other.tag) && OwnerFoundationPigeonUtils.deepEquals(this.until, other.until) && OwnerFoundationPigeonUtils.deepEquals(this.beta, other.beta) && OwnerFoundationPigeonUtils.deepEquals(this.androidClients, other.androidClients) && OwnerFoundationPigeonUtils.deepEquals(this.mcpLocal, other.mcpLocal)
   }
 
   override fun hashCode(): Int {
@@ -916,10 +2438,53 @@ data class InboxQueryStatus (
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.tag)
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.until)
     result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.beta)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.androidClients)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.mcpLocal)
     return result
   }
   override fun toString(): String {
-    return "InboxQueryStatus(readGranted=$readGranted, simGranted=$simGranted, slots=$slots, tag=$tag, until=$until, beta=$beta)"
+    return "InboxQueryStatus(readGranted=$readGranted, simGranted=$simGranted, slots=$slots, tag=$tag, until=$until, beta=$beta, androidClients=$androidClients, mcpLocal=$mcpLocal)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class QueryAppStatus (
+  val canOpen: Boolean,
+  val connected: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): QueryAppStatus {
+      val canOpen = pigeonVar_list[0] as Boolean
+      val connected = pigeonVar_list[1] as Boolean
+      return QueryAppStatus(canOpen, connected)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      canOpen,
+      connected,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as QueryAppStatus
+    return OwnerFoundationPigeonUtils.deepEquals(this.canOpen, other.canOpen) && OwnerFoundationPigeonUtils.deepEquals(this.connected, other.connected)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.canOpen)
+    result = 31 * result + OwnerFoundationPigeonUtils.deepHash(this.connected)
+    return result
+  }
+  override fun toString(): String {
+    return "QueryAppStatus(canOpen=$canOpen, connected=$connected)"
   }
 }
 
@@ -1063,110 +2628,270 @@ private open class OwnerFoundationPigeonCodec : StandardMessageCodec() {
       }
       130.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          ReadTrialState.ofRaw(it.toInt())
+          OwnerSmsInboxFolder.ofRaw(it.toInt())
         }
       }
       131.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SampleClient.ofRaw(it.toInt())
+          OwnerSmsInboxAction.ofRaw(it.toInt())
         }
       }
       132.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SamplePreset.ofRaw(it.toInt())
+          OwnerExpenseDirection.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SampleAuditKind.ofRaw(it.toInt())
+          ReadTrialState.ofRaw(it.toInt())
         }
       }
       134.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SampleAvailability.ofRaw(it.toInt())
+          SampleClient.ofRaw(it.toInt())
         }
       }
       135.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SampleDenial.ofRaw(it.toInt())
+          SamplePreset.ofRaw(it.toInt())
         }
       }
       136.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          QueryClient.ofRaw(it.toInt())
+          SampleAuditKind.ofRaw(it.toInt())
         }
       }
       137.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          FoundationStatus.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          SampleAvailability.ofRaw(it.toInt())
         }
       }
       138.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          ReadTrialStatus.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          SampleDenial.ofRaw(it.toInt())
         }
       }
       139.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          SamplePairing.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          QueryClient.ofRaw(it.toInt())
         }
       }
       140.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SampleInstallation.fromList(it)
+          FoundationStatus.fromList(it)
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SampleAudit.fromList(it)
+          OwnerMessagingStatus.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SampleAccess.fromList(it)
+          OwnerIncomingSms.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SampleProbe.fromList(it)
+          OwnerSmsInboxCursor.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LoopbackLease.fromList(it)
+          OwnerSmsInboxQuery.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PreviewOperation.fromList(it)
+          OwnerSmsInboxPage.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          QueryScope.fromList(it)
+          OwnerSmsConversation.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          QueryReview.fromList(it)
+          OwnerSmsConversationsPage.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          InboxQueryStatus.fromList(it)
+          OwnerSmsThreadMessage.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SenderContact.fromList(it)
+          OwnerSmsThreadPage.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SenderContactPage.fromList(it)
+          OwnerExportQuery.fromList(it)
         }
       }
       151.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerExportRow.fromList(it)
+        }
+      }
+      152.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerExportSearchResult.fromList(it)
+        }
+      }
+      153.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerExportProgress.fromList(it)
+        }
+      }
+      154.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerExportSelection.fromList(it)
+        }
+      }
+      155.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerExportPreview.fromList(it)
+        }
+      }
+      156.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerSmsDeleteReview.fromList(it)
+        }
+      }
+      157.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SystemSmsDraft.fromList(it)
+        }
+      }
+      158.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerExpenseEntry.fromList(it)
+        }
+      }
+      159.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerExpenseDetails.fromList(it)
+        }
+      }
+      160.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerExpenseAudit.fromList(it)
+        }
+      }
+      161.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerExpenseRule.fromList(it)
+        }
+      }
+      162.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SendLabDraft.fromList(it)
+        }
+      }
+      163.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SmsComposerSnapshot.fromList(it)
+        }
+      }
+      164.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerSmsSubmission.fromList(it)
+        }
+      }
+      165.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerSimProfile.fromList(it)
+        }
+      }
+      166.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OwnerSmsProfile.fromList(it)
+        }
+      }
+      167.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SendLabSnapshot.fromList(it)
+        }
+      }
+      168.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CarrierLabAction.fromList(it)
+        }
+      }
+      169.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          ReadTrialStatus.fromList(it)
+        }
+      }
+      170.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SamplePairing.fromList(it)
+        }
+      }
+      171.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SampleInstallation.fromList(it)
+        }
+      }
+      172.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SampleAudit.fromList(it)
+        }
+      }
+      173.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SampleAccess.fromList(it)
+        }
+      }
+      174.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SampleProbe.fromList(it)
+        }
+      }
+      175.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          LoopbackLease.fromList(it)
+        }
+      }
+      176.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PreviewOperation.fromList(it)
+        }
+      }
+      177.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          QueryScope.fromList(it)
+        }
+      }
+      178.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          QueryReview.fromList(it)
+        }
+      }
+      179.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          InboxQueryStatus.fromList(it)
+        }
+      }
+      180.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          QueryAppStatus.fromList(it)
+        }
+      }
+      181.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SenderContact.fromList(it)
+        }
+      }
+      182.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SenderContactPage.fromList(it)
+        }
+      }
+      183.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           SenderAddress.fromList(it)
         }
@@ -1180,92 +2905,220 @@ private open class OwnerFoundationPigeonCodec : StandardMessageCodec() {
         stream.write(129)
         writeValue(stream, value.raw.toLong())
       }
-      is ReadTrialState -> {
+      is OwnerSmsInboxFolder -> {
         stream.write(130)
         writeValue(stream, value.raw.toLong())
       }
-      is SampleClient -> {
+      is OwnerSmsInboxAction -> {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is SamplePreset -> {
+      is OwnerExpenseDirection -> {
         stream.write(132)
         writeValue(stream, value.raw.toLong())
       }
-      is SampleAuditKind -> {
+      is ReadTrialState -> {
         stream.write(133)
         writeValue(stream, value.raw.toLong())
       }
-      is SampleAvailability -> {
+      is SampleClient -> {
         stream.write(134)
         writeValue(stream, value.raw.toLong())
       }
-      is SampleDenial -> {
+      is SamplePreset -> {
         stream.write(135)
         writeValue(stream, value.raw.toLong())
       }
-      is QueryClient -> {
+      is SampleAuditKind -> {
         stream.write(136)
         writeValue(stream, value.raw.toLong())
       }
-      is FoundationStatus -> {
+      is SampleAvailability -> {
         stream.write(137)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is ReadTrialStatus -> {
+      is SampleDenial -> {
         stream.write(138)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is SamplePairing -> {
+      is QueryClient -> {
         stream.write(139)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is SampleInstallation -> {
+      is FoundationStatus -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is SampleAudit -> {
+      is OwnerMessagingStatus -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is SampleAccess -> {
+      is OwnerIncomingSms -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is SampleProbe -> {
+      is OwnerSmsInboxCursor -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is LoopbackLease -> {
+      is OwnerSmsInboxQuery -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is PreviewOperation -> {
+      is OwnerSmsInboxPage -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is QueryScope -> {
+      is OwnerSmsConversation -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is QueryReview -> {
+      is OwnerSmsConversationsPage -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is InboxQueryStatus -> {
+      is OwnerSmsThreadMessage -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is SenderContact -> {
+      is OwnerSmsThreadPage -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is SenderContactPage -> {
+      is OwnerExportQuery -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is SenderAddress -> {
+      is OwnerExportRow -> {
         stream.write(151)
+        writeValue(stream, value.toList())
+      }
+      is OwnerExportSearchResult -> {
+        stream.write(152)
+        writeValue(stream, value.toList())
+      }
+      is OwnerExportProgress -> {
+        stream.write(153)
+        writeValue(stream, value.toList())
+      }
+      is OwnerExportSelection -> {
+        stream.write(154)
+        writeValue(stream, value.toList())
+      }
+      is OwnerExportPreview -> {
+        stream.write(155)
+        writeValue(stream, value.toList())
+      }
+      is OwnerSmsDeleteReview -> {
+        stream.write(156)
+        writeValue(stream, value.toList())
+      }
+      is SystemSmsDraft -> {
+        stream.write(157)
+        writeValue(stream, value.toList())
+      }
+      is OwnerExpenseEntry -> {
+        stream.write(158)
+        writeValue(stream, value.toList())
+      }
+      is OwnerExpenseDetails -> {
+        stream.write(159)
+        writeValue(stream, value.toList())
+      }
+      is OwnerExpenseAudit -> {
+        stream.write(160)
+        writeValue(stream, value.toList())
+      }
+      is OwnerExpenseRule -> {
+        stream.write(161)
+        writeValue(stream, value.toList())
+      }
+      is SendLabDraft -> {
+        stream.write(162)
+        writeValue(stream, value.toList())
+      }
+      is SmsComposerSnapshot -> {
+        stream.write(163)
+        writeValue(stream, value.toList())
+      }
+      is OwnerSmsSubmission -> {
+        stream.write(164)
+        writeValue(stream, value.toList())
+      }
+      is OwnerSimProfile -> {
+        stream.write(165)
+        writeValue(stream, value.toList())
+      }
+      is OwnerSmsProfile -> {
+        stream.write(166)
+        writeValue(stream, value.toList())
+      }
+      is SendLabSnapshot -> {
+        stream.write(167)
+        writeValue(stream, value.toList())
+      }
+      is CarrierLabAction -> {
+        stream.write(168)
+        writeValue(stream, value.toList())
+      }
+      is ReadTrialStatus -> {
+        stream.write(169)
+        writeValue(stream, value.toList())
+      }
+      is SamplePairing -> {
+        stream.write(170)
+        writeValue(stream, value.toList())
+      }
+      is SampleInstallation -> {
+        stream.write(171)
+        writeValue(stream, value.toList())
+      }
+      is SampleAudit -> {
+        stream.write(172)
+        writeValue(stream, value.toList())
+      }
+      is SampleAccess -> {
+        stream.write(173)
+        writeValue(stream, value.toList())
+      }
+      is SampleProbe -> {
+        stream.write(174)
+        writeValue(stream, value.toList())
+      }
+      is LoopbackLease -> {
+        stream.write(175)
+        writeValue(stream, value.toList())
+      }
+      is PreviewOperation -> {
+        stream.write(176)
+        writeValue(stream, value.toList())
+      }
+      is QueryScope -> {
+        stream.write(177)
+        writeValue(stream, value.toList())
+      }
+      is QueryReview -> {
+        stream.write(178)
+        writeValue(stream, value.toList())
+      }
+      is InboxQueryStatus -> {
+        stream.write(179)
+        writeValue(stream, value.toList())
+      }
+      is QueryAppStatus -> {
+        stream.write(180)
+        writeValue(stream, value.toList())
+      }
+      is SenderContact -> {
+        stream.write(181)
+        writeValue(stream, value.toList())
+      }
+      is SenderContactPage -> {
+        stream.write(182)
+        writeValue(stream, value.toList())
+      }
+      is SenderAddress -> {
+        stream.write(183)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1314,6 +3167,1087 @@ interface OwnerFoundationApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.setSyntheticEnabled(enabledArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface OwnerConversationsApi {
+  suspend fun conversations(search: String, after: OwnerSmsInboxCursor?): OwnerSmsConversationsPage?
+  suspend fun thread(key: String, before: OwnerSmsInboxCursor?): OwnerSmsThreadPage?
+
+  companion object {
+    /** The codec used by OwnerConversationsApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+    /** Sets up an instance of `OwnerConversationsApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: OwnerConversationsApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerConversationsApi.conversations$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val searchArg = args[0] as String
+            val afterArg = args[1] as OwnerSmsInboxCursor?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.conversations(searchArg, afterArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerConversationsApi.thread$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val keyArg = args[0] as String
+            val beforeArg = args[1] as OwnerSmsInboxCursor?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.thread(keyArg, beforeArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface OwnerMessageExtrasApi {
+  suspend fun copyText(text: String, sensitive: Boolean): Boolean
+  suspend fun openTarget(kind: String, value: String): Boolean
+
+  companion object {
+    /** The codec used by OwnerMessageExtrasApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+    /** Sets up an instance of `OwnerMessageExtrasApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: OwnerMessageExtrasApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessageExtrasApi.copyText$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val textArg = args[0] as String
+            val sensitiveArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.copyText(textArg, sensitiveArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessageExtrasApi.openTarget$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val kindArg = args[0] as String
+            val valueArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.openTarget(kindArg, valueArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface OwnerExportApi {
+  suspend fun searchOwnerExport(query: OwnerExportQuery): OwnerExportSearchResult?
+  fun ownerExportProgress(): OwnerExportProgress?
+  suspend fun pageOwnerExport(offset: Long): List<OwnerExportRow>?
+  suspend fun previewOwnerExport(selection: OwnerExportSelection, includeText: Boolean): OwnerExportPreview?
+  suspend fun copyOwnerExport(selection: OwnerExportSelection, includeText: Boolean): Boolean
+  suspend fun saveOwnerExport(format: String, selection: OwnerExportSelection, includeText: Boolean): Boolean
+  fun clearOwnerExport()
+
+  companion object {
+    /** The codec used by OwnerExportApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+    /** Sets up an instance of `OwnerExportApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: OwnerExportApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExportApi.searchOwnerExport$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val queryArg = args[0] as OwnerExportQuery
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.searchOwnerExport(queryArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExportApi.ownerExportProgress$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.ownerExportProgress())
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExportApi.pageOwnerExport$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val offsetArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.pageOwnerExport(offsetArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExportApi.previewOwnerExport$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val selectionArg = args[0] as OwnerExportSelection
+            val includeTextArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.previewOwnerExport(selectionArg, includeTextArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExportApi.copyOwnerExport$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val selectionArg = args[0] as OwnerExportSelection
+            val includeTextArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.copyOwnerExport(selectionArg, includeTextArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExportApi.saveOwnerExport$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val formatArg = args[0] as String
+            val selectionArg = args[1] as OwnerExportSelection
+            val includeTextArg = args[2] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.saveOwnerExport(formatArg, selectionArg, includeTextArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExportApi.clearOwnerExport$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.clearOwnerExport()
+              listOf(null)
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface OwnerMessagingApi {
+  fun inspect(): OwnerMessagingStatus?
+  fun requestRole(): Boolean
+  fun requestReadAccess(): Boolean
+  fun dismissDefaultPrompt(): Boolean
+  fun openDefaultApps(): Boolean
+  fun requestNotifications()
+  fun reviewCallReply(id: String): Long?
+  suspend fun inbox(query: OwnerSmsInboxQuery): OwnerSmsInboxPage?
+  suspend fun organize(refs: List<OwnerSmsInboxCursor>, action: OwnerSmsInboxAction, label: String?): Boolean
+  suspend fun setRead(refs: List<OwnerSmsInboxCursor>, read: Boolean): Boolean
+  suspend fun prepareDelete(refs: List<OwnerSmsInboxCursor>): OwnerSmsDeleteReview?
+  suspend fun confirmDelete(id: String): Boolean
+  fun cancelDelete(id: String)
+  fun takeDraft(): SystemSmsDraft?
+
+  companion object {
+    /** The codec used by OwnerMessagingApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+    /** Sets up an instance of `OwnerMessagingApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: OwnerMessagingApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.inspect$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.inspect())
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.requestRole$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.requestRole())
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.requestReadAccess$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.requestReadAccess())
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.dismissDefaultPrompt$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.dismissDefaultPrompt())
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.openDefaultApps$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.openDefaultApps())
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.requestNotifications$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.requestNotifications()
+              listOf(null)
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.reviewCallReply$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.reviewCallReply(idArg))
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.inbox$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val queryArg = args[0] as OwnerSmsInboxQuery
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.inbox(queryArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.organize$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val refsArg = args[0] as List<OwnerSmsInboxCursor>
+            val actionArg = args[1] as OwnerSmsInboxAction
+            val labelArg = args[2] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.organize(refsArg, actionArg, labelArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.setRead$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val refsArg = args[0] as List<OwnerSmsInboxCursor>
+            val readArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.setRead(refsArg, readArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.prepareDelete$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val refsArg = args[0] as List<OwnerSmsInboxCursor>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.prepareDelete(refsArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.confirmDelete$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.confirmDelete(idArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.cancelDelete$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              api.cancelDelete(idArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.takeDraft$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.takeDraft())
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface OwnerExpensesApi {
+  suspend fun audit(from: Long, until: Long): OwnerExpenseAudit?
+  suspend fun details(rowId: Long, receivedAt: Long): OwnerExpenseDetails?
+  suspend fun review(rowId: Long, receivedAt: Long): String?
+  suspend fun preview(rowId: Long, receivedAt: Long, rule: OwnerExpenseRule): Long?
+  suspend fun saveRule(rowId: Long, receivedAt: Long, rule: OwnerExpenseRule): Boolean
+
+  companion object {
+    /** The codec used by OwnerExpensesApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+    /** Sets up an instance of `OwnerExpensesApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: OwnerExpensesApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.audit$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val fromArg = args[0] as Long
+            val untilArg = args[1] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.audit(fromArg, untilArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.details$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val rowIdArg = args[0] as Long
+            val receivedAtArg = args[1] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.details(rowIdArg, receivedAtArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.review$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val rowIdArg = args[0] as Long
+            val receivedAtArg = args[1] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.review(rowIdArg, receivedAtArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.preview$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val rowIdArg = args[0] as Long
+            val receivedAtArg = args[1] as Long
+            val ruleArg = args[2] as OwnerExpenseRule
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.preview(rowIdArg, receivedAtArg, ruleArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.saveRule$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val rowIdArg = args[0] as Long
+            val receivedAtArg = args[1] as Long
+            val ruleArg = args[2] as OwnerExpenseRule
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.saveRule(rowIdArg, receivedAtArg, ruleArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated class from Pigeon that represents Flutter messages that can be called from Kotlin. */
+class OwnerMessagingEvents(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by OwnerMessagingEvents. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+  }
+  suspend fun openComposer(revisionArg: Long)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.andhub_sms.OwnerMessagingEvents.openComposer$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(revisionArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(OwnerFoundationPigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+  suspend fun notificationConversationAvailable()
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.andhub_sms.OwnerMessagingEvents.notificationConversationAvailable$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(null) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(OwnerFoundationPigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface OwnerSmsNotificationApi {
+  suspend fun takeConversation(): OwnerSmsConversation?
+
+  companion object {
+    /** The codec used by OwnerSmsNotificationApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+    /** Sets up an instance of `OwnerSmsNotificationApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: OwnerSmsNotificationApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSmsNotificationApi.takeConversation$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.takeConversation())
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface OwnerSmsComposerApi {
+  suspend fun sendNow(recipient: String, body: String, slot: Long): OwnerSmsSubmission
+  suspend fun inspect(): SmsComposerSnapshot?
+  suspend fun requestAccess(): Boolean
+  suspend fun prepare(recipient: String, body: String, slot: Long, requiresDefaultRole: Boolean): String?
+  suspend fun confirm(draftId: String): Boolean
+  suspend fun cancel(draftId: String): Boolean
+
+  companion object {
+    /** The codec used by OwnerSmsComposerApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+    /** Sets up an instance of `OwnerSmsComposerApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: OwnerSmsComposerApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.sendNow$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val recipientArg = args[0] as String
+            val bodyArg = args[1] as String
+            val slotArg = args[2] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.sendNow(recipientArg, bodyArg, slotArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.inspect$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.inspect())
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.requestAccess$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.requestAccess())
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.prepare$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val recipientArg = args[0] as String
+            val bodyArg = args[1] as String
+            val slotArg = args[2] as Long
+            val requiresDefaultRoleArg = args[3] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.prepare(recipientArg, bodyArg, slotArg, requiresDefaultRoleArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.confirm$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val draftIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.confirm(draftIdArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.cancel$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val draftIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.cancel(draftIdArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface OwnerSmsProfileApi {
+  suspend fun inspect(): OwnerSmsProfile?
+  suspend fun save(profile: OwnerSmsProfile): Boolean
+
+  companion object {
+    /** The codec used by OwnerSmsProfileApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+    /** Sets up an instance of `OwnerSmsProfileApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: OwnerSmsProfileApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSmsProfileApi.inspect$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.inspect())
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSmsProfileApi.save$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val profileArg = args[0] as OwnerSmsProfile
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.save(profileArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface OwnerSendLabApi {
+  suspend fun allowDirect(client: String, recipients: List<String>, slots: List<Long>): Boolean
+  suspend fun inspect(): SendLabSnapshot?
+  suspend fun setAllowed(client: String, allowed: Boolean)
+  suspend fun review(draftId: String, approve: Boolean): Boolean
+  fun requestCarrierPermissions()
+  suspend fun prepareCarrier(recipient: String, simSlot: Long): Boolean
+  suspend fun dispatchCarrier(draftId: String): Boolean
+
+  companion object {
+    /** The codec used by OwnerSendLabApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      OwnerFoundationPigeonCodec()
+    }
+    /** Sets up an instance of `OwnerSendLabApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: OwnerSendLabApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.allowDirect$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as String
+            val recipientsArg = args[1] as List<String>
+            val slotsArg = args[2] as List<Long>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.allowDirect(clientArg, recipientsArg, slotsArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.inspect$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.inspect())
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.setAllowed$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as String
+            val allowedArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setAllowed(clientArg, allowedArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.review$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val draftIdArg = args[0] as String
+            val approveArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.review(draftIdArg, approveArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.requestCarrierPermissions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.requestCarrierPermissions()
+              listOf(null)
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.prepareCarrier$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val recipientArg = args[0] as String
+            val simSlotArg = args[1] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.prepareCarrier(recipientArg, simSlotArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.dispatchCarrier$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val draftIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.dispatchCarrier(draftIdArg))
               } catch (exception: Throwable) {
                 OwnerFoundationPigeonUtils.wrapError(exception)
               }
@@ -1701,6 +4635,8 @@ interface OwnerQueryApi {
   fun pendingReview(): QueryReview?
   fun decline(request: String)
   suspend fun inspect(client: QueryClient): QueryScope?
+  suspend fun appStatus(client: QueryClient): QueryAppStatus?
+  fun launchApp(client: QueryClient, connect: Boolean): Boolean
   suspend fun approve(client: QueryClient, scope: QueryScope, request: String?)
   suspend fun revoke(client: QueryClient)
   suspend fun issueToken(client: QueryClient): LoopbackLease
@@ -1813,6 +4749,43 @@ interface OwnerQueryApi {
               }
               reply.reply(wrapped)
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerQueryApi.appStatus$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as QueryClient
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.appStatus(clientArg))
+              } catch (exception: Throwable) {
+                OwnerFoundationPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.andhub_sms.OwnerQueryApi.launchApp$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val clientArg = args[0] as QueryClient
+            val connectArg = args[1] as Boolean
+            val wrapped: List<Any?> = try {
+              listOf(api.launchApp(clientArg, connectArg))
+            } catch (exception: Throwable) {
+              OwnerFoundationPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

@@ -34,6 +34,16 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
+
+List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
+  if (empty) {
+    return <Object?>[];
+  }
+  if (error == null) {
+    return <Object?>[result];
+  }
+  return <Object?>[error.code, error.message, error.details];
+}
 bool _deepEquals(Object? a, Object? b) {
   if (identical(a, b)) {
     return true;
@@ -104,6 +114,27 @@ enum FoundationMode {
   keystoreUnavailable;
 }
 
+enum OwnerSmsInboxFolder {
+  inbox,
+  pinned,
+  archived,
+  sent;
+}
+
+enum OwnerSmsInboxAction {
+  pin,
+  unpin,
+  archive,
+  restore,
+  addLabel,
+  removeLabel;
+}
+
+enum OwnerExpenseDirection {
+  debit,
+  credit;
+}
+
 enum ReadTrialState {
   permissionRequired,
   unarmed,
@@ -164,6 +195,7 @@ class FoundationStatus {
     required this.fixtureCount,
     this.appVersion,
     this.hasReadTrial = false,
+    this.singleBeta = false,
   });
 
   FoundationMode mode;
@@ -174,12 +206,15 @@ class FoundationStatus {
 
   bool hasReadTrial;
 
+  bool singleBeta;
+
   List<Object?> _toList() {
     return <Object?>[
       mode,
       fixtureCount,
       appVersion,
       hasReadTrial,
+      singleBeta,
     ];
   }
 
@@ -193,6 +228,7 @@ class FoundationStatus {
       fixtureCount: result[1]! as int,
       appVersion: result[2] as String?,
       hasReadTrial: result[3]! as bool,
+      singleBeta: result[4]! as bool,
     );
   }
 
@@ -205,7 +241,7 @@ class FoundationStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mode, other.mode) && _deepEquals(fixtureCount, other.fixtureCount) && _deepEquals(appVersion, other.appVersion) && _deepEquals(hasReadTrial, other.hasReadTrial);
+    return _deepEquals(mode, other.mode) && _deepEquals(fixtureCount, other.fixtureCount) && _deepEquals(appVersion, other.appVersion) && _deepEquals(hasReadTrial, other.hasReadTrial) && _deepEquals(singleBeta, other.singleBeta);
   }
 
   @override
@@ -214,7 +250,1792 @@ class FoundationStatus {
 
   @override
   String toString() {
-    return 'FoundationStatus(mode: $mode, fixtureCount: $fixtureCount, appVersion: $appVersion, hasReadTrial: $hasReadTrial)';
+    return 'FoundationStatus(mode: $mode, fixtureCount: $fixtureCount, appVersion: $appVersion, hasReadTrial: $hasReadTrial, singleBeta: $singleBeta)';
+  }
+}
+
+class OwnerMessagingStatus {
+  OwnerMessagingStatus({
+    required this.roleHeld,
+    required this.receiveGranted,
+    required this.notifications,
+    this.composeRevision,
+    this.callReplyId,
+    this.readGranted,
+    this.defaultPromptDismissed,
+  });
+
+  bool roleHeld;
+
+  bool receiveGranted;
+
+  bool notifications;
+
+  int? composeRevision;
+
+  String? callReplyId;
+
+  bool? readGranted;
+
+  bool? defaultPromptDismissed;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      roleHeld,
+      receiveGranted,
+      notifications,
+      composeRevision,
+      callReplyId,
+      readGranted,
+      defaultPromptDismissed,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerMessagingStatus decode(Object result) {
+    result as List<Object?>;
+    return OwnerMessagingStatus(
+      roleHeld: result[0]! as bool,
+      receiveGranted: result[1]! as bool,
+      notifications: result[2]! as bool,
+      composeRevision: result[3] as int?,
+      callReplyId: result[4] as String?,
+      readGranted: result[5] as bool?,
+      defaultPromptDismissed: result[6] as bool?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerMessagingStatus || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(roleHeld, other.roleHeld) && _deepEquals(receiveGranted, other.receiveGranted) && _deepEquals(notifications, other.notifications) && _deepEquals(composeRevision, other.composeRevision) && _deepEquals(callReplyId, other.callReplyId) && _deepEquals(readGranted, other.readGranted) && _deepEquals(defaultPromptDismissed, other.defaultPromptDismissed);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerMessagingStatus(roleHeld: $roleHeld, receiveGranted: $receiveGranted, notifications: $notifications, composeRevision: $composeRevision, callReplyId: $callReplyId, readGranted: $readGranted, defaultPromptDismissed: $defaultPromptDismissed)';
+  }
+}
+
+class OwnerIncomingSms {
+  OwnerIncomingSms({
+    required this.sender,
+    required this.body,
+    required this.receivedAt,
+    this.slot,
+    required this.unread,
+    required this.ref,
+    required this.pinned,
+    required this.labels,
+  });
+
+  String sender;
+
+  String body;
+
+  int receivedAt;
+
+  int? slot;
+
+  bool unread;
+
+  OwnerSmsInboxCursor ref;
+
+  bool pinned;
+
+  List<String> labels;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      sender,
+      body,
+      receivedAt,
+      slot,
+      unread,
+      ref,
+      pinned,
+      labels,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerIncomingSms decode(Object result) {
+    result as List<Object?>;
+    return OwnerIncomingSms(
+      sender: result[0]! as String,
+      body: result[1]! as String,
+      receivedAt: result[2]! as int,
+      slot: result[3] as int?,
+      unread: result[4]! as bool,
+      ref: result[5]! as OwnerSmsInboxCursor,
+      pinned: result[6]! as bool,
+      labels: (result[7]! as List<Object?>).cast<String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerIncomingSms || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(sender, other.sender) && _deepEquals(body, other.body) && _deepEquals(receivedAt, other.receivedAt) && _deepEquals(slot, other.slot) && _deepEquals(unread, other.unread) && _deepEquals(ref, other.ref) && _deepEquals(pinned, other.pinned) && _deepEquals(labels, other.labels);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerIncomingSms(sender: $sender, body: $body, receivedAt: $receivedAt, slot: $slot, unread: $unread, ref: $ref, pinned: $pinned, labels: $labels)';
+  }
+}
+
+class OwnerSmsInboxCursor {
+  OwnerSmsInboxCursor({
+    required this.receivedAt,
+    required this.rowId,
+  });
+
+  int receivedAt;
+
+  int rowId;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      receivedAt,
+      rowId,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsInboxCursor decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsInboxCursor(
+      receivedAt: result[0]! as int,
+      rowId: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsInboxCursor || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(receivedAt, other.receivedAt) && _deepEquals(rowId, other.rowId);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsInboxCursor(receivedAt: $receivedAt, rowId: $rowId)';
+  }
+}
+
+class OwnerSmsInboxQuery {
+  OwnerSmsInboxQuery({
+    required this.search,
+    required this.newestFirst,
+    required this.unreadOnly,
+    this.slot,
+    this.since,
+    this.after,
+    required this.folder,
+    this.label,
+  });
+
+  String search;
+
+  bool newestFirst;
+
+  bool unreadOnly;
+
+  int? slot;
+
+  int? since;
+
+  OwnerSmsInboxCursor? after;
+
+  OwnerSmsInboxFolder folder;
+
+  String? label;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      search,
+      newestFirst,
+      unreadOnly,
+      slot,
+      since,
+      after,
+      folder,
+      label,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsInboxQuery decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsInboxQuery(
+      search: result[0]! as String,
+      newestFirst: result[1]! as bool,
+      unreadOnly: result[2]! as bool,
+      slot: result[3] as int?,
+      since: result[4] as int?,
+      after: result[5] as OwnerSmsInboxCursor?,
+      folder: result[6]! as OwnerSmsInboxFolder,
+      label: result[7] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsInboxQuery || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(search, other.search) && _deepEquals(newestFirst, other.newestFirst) && _deepEquals(unreadOnly, other.unreadOnly) && _deepEquals(slot, other.slot) && _deepEquals(since, other.since) && _deepEquals(after, other.after) && _deepEquals(folder, other.folder) && _deepEquals(label, other.label);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsInboxQuery(search: $search, newestFirst: $newestFirst, unreadOnly: $unreadOnly, slot: $slot, since: $since, after: $after, folder: $folder, label: $label)';
+  }
+}
+
+class OwnerSmsInboxPage {
+  OwnerSmsInboxPage({
+    required this.rows,
+    this.next,
+    required this.labels,
+  });
+
+  List<OwnerIncomingSms> rows;
+
+  OwnerSmsInboxCursor? next;
+
+  List<String> labels;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      rows,
+      next,
+      labels,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsInboxPage decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsInboxPage(
+      rows: (result[0]! as List<Object?>).cast<OwnerIncomingSms>(),
+      next: result[1] as OwnerSmsInboxCursor?,
+      labels: (result[2]! as List<Object?>).cast<String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsInboxPage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(rows, other.rows) && _deepEquals(next, other.next) && _deepEquals(labels, other.labels);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsInboxPage(rows: $rows, next: $next, labels: $labels)';
+  }
+}
+
+class OwnerSmsConversation {
+  OwnerSmsConversation({
+    required this.key,
+    required this.address,
+    this.contactName,
+    required this.preview,
+    required this.timestamp,
+    this.slot,
+    required this.unreadCount,
+    required this.outgoing,
+    this.replyAddress,
+    this.replySlot,
+  });
+
+  String key;
+
+  String address;
+
+  String? contactName;
+
+  String preview;
+
+  int timestamp;
+
+  int? slot;
+
+  int unreadCount;
+
+  bool outgoing;
+
+  String? replyAddress;
+
+  int? replySlot;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      key,
+      address,
+      contactName,
+      preview,
+      timestamp,
+      slot,
+      unreadCount,
+      outgoing,
+      replyAddress,
+      replySlot,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsConversation decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsConversation(
+      key: result[0]! as String,
+      address: result[1]! as String,
+      contactName: result[2] as String?,
+      preview: result[3]! as String,
+      timestamp: result[4]! as int,
+      slot: result[5] as int?,
+      unreadCount: result[6]! as int,
+      outgoing: result[7]! as bool,
+      replyAddress: result[8] as String?,
+      replySlot: result[9] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsConversation || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(key, other.key) && _deepEquals(address, other.address) && _deepEquals(contactName, other.contactName) && _deepEquals(preview, other.preview) && _deepEquals(timestamp, other.timestamp) && _deepEquals(slot, other.slot) && _deepEquals(unreadCount, other.unreadCount) && _deepEquals(outgoing, other.outgoing) && _deepEquals(replyAddress, other.replyAddress) && _deepEquals(replySlot, other.replySlot);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsConversation(key: $key, address: $address, contactName: $contactName, preview: $preview, timestamp: $timestamp, slot: $slot, unreadCount: $unreadCount, outgoing: $outgoing, replyAddress: $replyAddress, replySlot: $replySlot)';
+  }
+}
+
+class OwnerSmsConversationsPage {
+  OwnerSmsConversationsPage({
+    required this.rows,
+    this.next,
+    required this.contactsGranted,
+  });
+
+  List<OwnerSmsConversation> rows;
+
+  OwnerSmsInboxCursor? next;
+
+  bool contactsGranted;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      rows,
+      next,
+      contactsGranted,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsConversationsPage decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsConversationsPage(
+      rows: (result[0]! as List<Object?>).cast<OwnerSmsConversation>(),
+      next: result[1] as OwnerSmsInboxCursor?,
+      contactsGranted: result[2]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsConversationsPage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(rows, other.rows) && _deepEquals(next, other.next) && _deepEquals(contactsGranted, other.contactsGranted);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsConversationsPage(rows: $rows, next: $next, contactsGranted: $contactsGranted)';
+  }
+}
+
+class OwnerSmsThreadMessage {
+  OwnerSmsThreadMessage({
+    required this.message,
+    required this.outgoing,
+  });
+
+  OwnerIncomingSms message;
+
+  bool outgoing;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      message,
+      outgoing,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsThreadMessage decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsThreadMessage(
+      message: result[0]! as OwnerIncomingSms,
+      outgoing: result[1]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsThreadMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(message, other.message) && _deepEquals(outgoing, other.outgoing);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsThreadMessage(message: $message, outgoing: $outgoing)';
+  }
+}
+
+class OwnerSmsThreadPage {
+  OwnerSmsThreadPage({
+    required this.rows,
+    this.next,
+  });
+
+  List<OwnerSmsThreadMessage> rows;
+
+  OwnerSmsInboxCursor? next;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      rows,
+      next,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsThreadPage decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsThreadPage(
+      rows: (result[0]! as List<Object?>).cast<OwnerSmsThreadMessage>(),
+      next: result[1] as OwnerSmsInboxCursor?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsThreadPage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(rows, other.rows) && _deepEquals(next, other.next);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsThreadPage(rows: $rows, next: $next)';
+  }
+}
+
+class OwnerExportQuery {
+  OwnerExportQuery({
+    required this.senderAddresses,
+    required this.keyword,
+    required this.matchMode,
+    required this.excludedKeywords,
+    required this.direction,
+    this.startMillis,
+    this.endMillisExclusive,
+    this.simId,
+    required this.unreadFilter,
+    required this.organization,
+    this.label,
+    required this.oldestFirst,
+  });
+
+  List<String> senderAddresses;
+
+  String keyword;
+
+  String matchMode;
+
+  String excludedKeywords;
+
+  String direction;
+
+  int? startMillis;
+
+  int? endMillisExclusive;
+
+  String? simId;
+
+  String unreadFilter;
+
+  String organization;
+
+  String? label;
+
+  bool oldestFirst;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      senderAddresses,
+      keyword,
+      matchMode,
+      excludedKeywords,
+      direction,
+      startMillis,
+      endMillisExclusive,
+      simId,
+      unreadFilter,
+      organization,
+      label,
+      oldestFirst,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExportQuery decode(Object result) {
+    result as List<Object?>;
+    return OwnerExportQuery(
+      senderAddresses: (result[0]! as List<Object?>).cast<String>(),
+      keyword: result[1]! as String,
+      matchMode: result[2]! as String,
+      excludedKeywords: result[3]! as String,
+      direction: result[4]! as String,
+      startMillis: result[5] as int?,
+      endMillisExclusive: result[6] as int?,
+      simId: result[7] as String?,
+      unreadFilter: result[8]! as String,
+      organization: result[9]! as String,
+      label: result[10] as String?,
+      oldestFirst: result[11]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExportQuery || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(senderAddresses, other.senderAddresses) && _deepEquals(keyword, other.keyword) && _deepEquals(matchMode, other.matchMode) && _deepEquals(excludedKeywords, other.excludedKeywords) && _deepEquals(direction, other.direction) && _deepEquals(startMillis, other.startMillis) && _deepEquals(endMillisExclusive, other.endMillisExclusive) && _deepEquals(simId, other.simId) && _deepEquals(unreadFilter, other.unreadFilter) && _deepEquals(organization, other.organization) && _deepEquals(label, other.label) && _deepEquals(oldestFirst, other.oldestFirst);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExportQuery(senderAddresses: $senderAddresses, keyword: $keyword, matchMode: $matchMode, excludedKeywords: $excludedKeywords, direction: $direction, startMillis: $startMillis, endMillisExclusive: $endMillisExclusive, simId: $simId, unreadFilter: $unreadFilter, organization: $organization, label: $label, oldestFirst: $oldestFirst)';
+  }
+}
+
+class OwnerExportRow {
+  OwnerExportRow({
+    required this.key,
+    this.address,
+    required this.timestampMillis,
+    required this.direction,
+    this.simId,
+    required this.body,
+  });
+
+  String key;
+
+  String? address;
+
+  int timestampMillis;
+
+  String direction;
+
+  String? simId;
+
+  String body;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      key,
+      address,
+      timestampMillis,
+      direction,
+      simId,
+      body,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExportRow decode(Object result) {
+    result as List<Object?>;
+    return OwnerExportRow(
+      key: result[0]! as String,
+      address: result[1] as String?,
+      timestampMillis: result[2]! as int,
+      direction: result[3]! as String,
+      simId: result[4] as String?,
+      body: result[5]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExportRow || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(key, other.key) && _deepEquals(address, other.address) && _deepEquals(timestampMillis, other.timestampMillis) && _deepEquals(direction, other.direction) && _deepEquals(simId, other.simId) && _deepEquals(body, other.body);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExportRow(key: $key, address: $address, timestampMillis: $timestampMillis, direction: $direction, simId: $simId, body: $body)';
+  }
+}
+
+class OwnerExportSearchResult {
+  OwnerExportSearchResult({
+    required this.matchCount,
+    required this.omittedOversized,
+    required this.labels,
+  });
+
+  int matchCount;
+
+  int omittedOversized;
+
+  List<String> labels;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      matchCount,
+      omittedOversized,
+      labels,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExportSearchResult decode(Object result) {
+    result as List<Object?>;
+    return OwnerExportSearchResult(
+      matchCount: result[0]! as int,
+      omittedOversized: result[1]! as int,
+      labels: (result[2]! as List<Object?>).cast<String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExportSearchResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(matchCount, other.matchCount) && _deepEquals(omittedOversized, other.omittedOversized) && _deepEquals(labels, other.labels);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExportSearchResult(matchCount: $matchCount, omittedOversized: $omittedOversized, labels: $labels)';
+  }
+}
+
+class OwnerExportProgress {
+  OwnerExportProgress({
+    required this.scanned,
+    required this.matched,
+  });
+
+  int scanned;
+
+  int matched;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      scanned,
+      matched,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExportProgress decode(Object result) {
+    result as List<Object?>;
+    return OwnerExportProgress(
+      scanned: result[0]! as int,
+      matched: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExportProgress || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(scanned, other.scanned) && _deepEquals(matched, other.matched);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExportProgress(scanned: $scanned, matched: $matched)';
+  }
+}
+
+class OwnerExportSelection {
+  OwnerExportSelection({
+    required this.allMatches,
+    required this.keys,
+  });
+
+  bool allMatches;
+
+  List<String> keys;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      allMatches,
+      keys,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExportSelection decode(Object result) {
+    result as List<Object?>;
+    return OwnerExportSelection(
+      allMatches: result[0]! as bool,
+      keys: (result[1]! as List<Object?>).cast<String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExportSelection || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(allMatches, other.allMatches) && _deepEquals(keys, other.keys);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExportSelection(allMatches: $allMatches, keys: $keys)';
+  }
+}
+
+class OwnerExportPreview {
+  OwnerExportPreview({
+    required this.json,
+    required this.shownCount,
+  });
+
+  String json;
+
+  int shownCount;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      json,
+      shownCount,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExportPreview decode(Object result) {
+    result as List<Object?>;
+    return OwnerExportPreview(
+      json: result[0]! as String,
+      shownCount: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExportPreview || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(json, other.json) && _deepEquals(shownCount, other.shownCount);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExportPreview(json: $json, shownCount: $shownCount)';
+  }
+}
+
+class OwnerSmsDeleteReview {
+  OwnerSmsDeleteReview({
+    required this.id,
+    required this.count,
+  });
+
+  String id;
+
+  int count;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      count,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsDeleteReview decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsDeleteReview(
+      id: result[0]! as String,
+      count: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsDeleteReview || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) && _deepEquals(count, other.count);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsDeleteReview(id: $id, count: $count)';
+  }
+}
+
+class SystemSmsDraft {
+  SystemSmsDraft({
+    required this.recipient,
+    required this.body,
+    required this.multimedia,
+    this.callReply = false,
+  });
+
+  String recipient;
+
+  String body;
+
+  bool multimedia;
+
+  bool callReply;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      recipient,
+      body,
+      multimedia,
+      callReply,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SystemSmsDraft decode(Object result) {
+    result as List<Object?>;
+    return SystemSmsDraft(
+      recipient: result[0]! as String,
+      body: result[1]! as String,
+      multimedia: result[2]! as bool,
+      callReply: result[3]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SystemSmsDraft || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(recipient, other.recipient) && _deepEquals(body, other.body) && _deepEquals(multimedia, other.multimedia) && _deepEquals(callReply, other.callReply);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SystemSmsDraft(recipient: $recipient, body: $body, multimedia: $multimedia, callReply: $callReply)';
+  }
+}
+
+class OwnerExpenseEntry {
+  OwnerExpenseEntry({
+    required this.rowId,
+    required this.sender,
+    required this.receivedAt,
+    this.minorUnits,
+    this.direction,
+    this.transactionKind,
+    this.counterparty,
+  });
+
+  int rowId;
+
+  String sender;
+
+  int receivedAt;
+
+  int? minorUnits;
+
+  OwnerExpenseDirection? direction;
+
+  String? transactionKind;
+
+  String? counterparty;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      rowId,
+      sender,
+      receivedAt,
+      minorUnits,
+      direction,
+      transactionKind,
+      counterparty,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExpenseEntry decode(Object result) {
+    result as List<Object?>;
+    return OwnerExpenseEntry(
+      rowId: result[0]! as int,
+      sender: result[1]! as String,
+      receivedAt: result[2]! as int,
+      minorUnits: result[3] as int?,
+      direction: result[4] as OwnerExpenseDirection?,
+      transactionKind: result[5] as String?,
+      counterparty: result[6] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExpenseEntry || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(rowId, other.rowId) && _deepEquals(sender, other.sender) && _deepEquals(receivedAt, other.receivedAt) && _deepEquals(minorUnits, other.minorUnits) && _deepEquals(direction, other.direction) && _deepEquals(transactionKind, other.transactionKind) && _deepEquals(counterparty, other.counterparty);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExpenseEntry(rowId: $rowId, sender: $sender, receivedAt: $receivedAt, minorUnits: $minorUnits, direction: $direction, transactionKind: $transactionKind, counterparty: $counterparty)';
+  }
+}
+
+class OwnerExpenseDetails {
+  OwnerExpenseDetails({
+    required this.originalSms,
+    this.fromName,
+    this.fromPhone,
+    this.fromAccount,
+    this.toName,
+    this.toPhone,
+    this.toAccount,
+    this.feeMinorUnits,
+    this.balanceMinorUnits,
+    this.reference,
+  });
+
+  String originalSms;
+
+  String? fromName;
+
+  String? fromPhone;
+
+  String? fromAccount;
+
+  String? toName;
+
+  String? toPhone;
+
+  String? toAccount;
+
+  int? feeMinorUnits;
+
+  int? balanceMinorUnits;
+
+  String? reference;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      originalSms,
+      fromName,
+      fromPhone,
+      fromAccount,
+      toName,
+      toPhone,
+      toAccount,
+      feeMinorUnits,
+      balanceMinorUnits,
+      reference,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExpenseDetails decode(Object result) {
+    result as List<Object?>;
+    return OwnerExpenseDetails(
+      originalSms: result[0]! as String,
+      fromName: result[1] as String?,
+      fromPhone: result[2] as String?,
+      fromAccount: result[3] as String?,
+      toName: result[4] as String?,
+      toPhone: result[5] as String?,
+      toAccount: result[6] as String?,
+      feeMinorUnits: result[7] as int?,
+      balanceMinorUnits: result[8] as int?,
+      reference: result[9] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExpenseDetails || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(originalSms, other.originalSms) && _deepEquals(fromName, other.fromName) && _deepEquals(fromPhone, other.fromPhone) && _deepEquals(fromAccount, other.fromAccount) && _deepEquals(toName, other.toName) && _deepEquals(toPhone, other.toPhone) && _deepEquals(toAccount, other.toAccount) && _deepEquals(feeMinorUnits, other.feeMinorUnits) && _deepEquals(balanceMinorUnits, other.balanceMinorUnits) && _deepEquals(reference, other.reference);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExpenseDetails(originalSms: $originalSms, fromName: $fromName, fromPhone: $fromPhone, fromAccount: $fromAccount, toName: $toName, toPhone: $toPhone, toAccount: $toAccount, feeMinorUnits: $feeMinorUnits, balanceMinorUnits: $balanceMinorUnits, reference: $reference)';
+  }
+}
+
+class OwnerExpenseAudit {
+  OwnerExpenseAudit({
+    required this.entries,
+    required this.truncated,
+  });
+
+  List<OwnerExpenseEntry> entries;
+
+  bool truncated;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      entries,
+      truncated,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExpenseAudit decode(Object result) {
+    result as List<Object?>;
+    return OwnerExpenseAudit(
+      entries: (result[0]! as List<Object?>).cast<OwnerExpenseEntry>(),
+      truncated: result[1]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExpenseAudit || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(entries, other.entries) && _deepEquals(truncated, other.truncated);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExpenseAudit(entries: $entries, truncated: $truncated)';
+  }
+}
+
+class OwnerExpenseRule {
+  OwnerExpenseRule({
+    required this.prefix,
+    required this.suffix,
+    required this.direction,
+  });
+
+  String prefix;
+
+  String suffix;
+
+  OwnerExpenseDirection direction;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      prefix,
+      suffix,
+      direction,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerExpenseRule decode(Object result) {
+    result as List<Object?>;
+    return OwnerExpenseRule(
+      prefix: result[0]! as String,
+      suffix: result[1]! as String,
+      direction: result[2]! as OwnerExpenseDirection,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerExpenseRule || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(prefix, other.prefix) && _deepEquals(suffix, other.suffix) && _deepEquals(direction, other.direction);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerExpenseRule(prefix: $prefix, suffix: $suffix, direction: $direction)';
+  }
+}
+
+class SendLabDraft {
+  SendLabDraft({
+    required this.id,
+    required this.client,
+    required this.recipient,
+    required this.body,
+    required this.sim,
+  });
+
+  String id;
+
+  String client;
+
+  String recipient;
+
+  String body;
+
+  String sim;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      client,
+      recipient,
+      body,
+      sim,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SendLabDraft decode(Object result) {
+    result as List<Object?>;
+    return SendLabDraft(
+      id: result[0]! as String,
+      client: result[1]! as String,
+      recipient: result[2]! as String,
+      body: result[3]! as String,
+      sim: result[4]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SendLabDraft || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) && _deepEquals(client, other.client) && _deepEquals(recipient, other.recipient) && _deepEquals(body, other.body) && _deepEquals(sim, other.sim);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SendLabDraft(id: $id, client: $client, recipient: $recipient, body: $body, sim: $sim)';
+  }
+}
+
+class SmsComposerSnapshot {
+  SmsComposerSnapshot({
+    required this.permitted,
+    required this.activeSlots,
+    this.suggestedSlot,
+    this.pending,
+    required this.actions,
+  });
+
+  bool permitted;
+
+  List<int> activeSlots;
+
+  int? suggestedSlot;
+
+  SendLabDraft? pending;
+
+  List<CarrierLabAction> actions;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      permitted,
+      activeSlots,
+      suggestedSlot,
+      pending,
+      actions,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SmsComposerSnapshot decode(Object result) {
+    result as List<Object?>;
+    return SmsComposerSnapshot(
+      permitted: result[0]! as bool,
+      activeSlots: (result[1]! as List<Object?>).cast<int>(),
+      suggestedSlot: result[2] as int?,
+      pending: result[3] as SendLabDraft?,
+      actions: (result[4]! as List<Object?>).cast<CarrierLabAction>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SmsComposerSnapshot || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(permitted, other.permitted) && _deepEquals(activeSlots, other.activeSlots) && _deepEquals(suggestedSlot, other.suggestedSlot) && _deepEquals(pending, other.pending) && _deepEquals(actions, other.actions);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SmsComposerSnapshot(permitted: $permitted, activeSlots: $activeSlots, suggestedSlot: $suggestedSlot, pending: $pending, actions: $actions)';
+  }
+}
+
+class OwnerSmsSubmission {
+  OwnerSmsSubmission({
+    this.id,
+    this.error,
+  });
+
+  String? id;
+
+  String? error;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      error,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsSubmission decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsSubmission(
+      id: result[0] as String?,
+      error: result[1] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsSubmission || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) && _deepEquals(error, other.error);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsSubmission(id: $id, error: $error)';
+  }
+}
+
+class OwnerSimProfile {
+  OwnerSimProfile({
+    required this.slot,
+    required this.subscription,
+    required this.label,
+    required this.number,
+  });
+
+  int slot;
+
+  String subscription;
+
+  String label;
+
+  String number;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      slot,
+      subscription,
+      label,
+      number,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSimProfile decode(Object result) {
+    result as List<Object?>;
+    return OwnerSimProfile(
+      slot: result[0]! as int,
+      subscription: result[1]! as String,
+      label: result[2]! as String,
+      number: result[3]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSimProfile || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(slot, other.slot) && _deepEquals(subscription, other.subscription) && _deepEquals(label, other.label) && _deepEquals(number, other.number);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSimProfile(slot: $slot, subscription: $subscription, label: $label, number: $number)';
+  }
+}
+
+class OwnerSmsProfile {
+  OwnerSmsProfile({
+    required this.name,
+    required this.sims,
+  });
+
+  String name;
+
+  List<OwnerSimProfile> sims;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      name,
+      sims,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OwnerSmsProfile decode(Object result) {
+    result as List<Object?>;
+    return OwnerSmsProfile(
+      name: result[0]! as String,
+      sims: (result[1]! as List<Object?>).cast<OwnerSimProfile>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OwnerSmsProfile || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(name, other.name) && _deepEquals(sims, other.sims);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OwnerSmsProfile(name: $name, sims: $sims)';
+  }
+}
+
+class SendLabSnapshot {
+  SendLabSnapshot({
+    required this.allowed,
+    required this.pending,
+    required this.submitted,
+    required this.carrierEnabled,
+    required this.carrierPermitted,
+    required this.carrierActions,
+    this.androidSending,
+    this.mcpSending,
+    this.mcpSubmitted,
+    this.directSending,
+  });
+
+  List<String> allowed;
+
+  List<SendLabDraft> pending;
+
+  int submitted;
+
+  bool carrierEnabled;
+
+  bool carrierPermitted;
+
+  List<CarrierLabAction> carrierActions;
+
+  bool? androidSending;
+
+  bool? mcpSending;
+
+  int? mcpSubmitted;
+
+  bool? directSending;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      allowed,
+      pending,
+      submitted,
+      carrierEnabled,
+      carrierPermitted,
+      carrierActions,
+      androidSending,
+      mcpSending,
+      mcpSubmitted,
+      directSending,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SendLabSnapshot decode(Object result) {
+    result as List<Object?>;
+    return SendLabSnapshot(
+      allowed: (result[0]! as List<Object?>).cast<String>(),
+      pending: (result[1]! as List<Object?>).cast<SendLabDraft>(),
+      submitted: result[2]! as int,
+      carrierEnabled: result[3]! as bool,
+      carrierPermitted: result[4]! as bool,
+      carrierActions: (result[5]! as List<Object?>).cast<CarrierLabAction>(),
+      androidSending: result[6] as bool?,
+      mcpSending: result[7] as bool?,
+      mcpSubmitted: result[8] as int?,
+      directSending: result[9] as bool?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SendLabSnapshot || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(allowed, other.allowed) && _deepEquals(pending, other.pending) && _deepEquals(submitted, other.submitted) && _deepEquals(carrierEnabled, other.carrierEnabled) && _deepEquals(carrierPermitted, other.carrierPermitted) && _deepEquals(carrierActions, other.carrierActions) && _deepEquals(androidSending, other.androidSending) && _deepEquals(mcpSending, other.mcpSending) && _deepEquals(mcpSubmitted, other.mcpSubmitted) && _deepEquals(directSending, other.directSending);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SendLabSnapshot(allowed: $allowed, pending: $pending, submitted: $submitted, carrierEnabled: $carrierEnabled, carrierPermitted: $carrierPermitted, carrierActions: $carrierActions, androidSending: $androidSending, mcpSending: $mcpSending, mcpSubmitted: $mcpSubmitted, directSending: $directSending)';
+  }
+}
+
+class CarrierLabAction {
+  CarrierLabAction({
+    required this.draftId,
+    required this.sim,
+    required this.state,
+    this.result,
+    this.sentHistorySaved,
+  });
+
+  String draftId;
+
+  String sim;
+
+  String state;
+
+  int? result;
+
+  bool? sentHistorySaved;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      draftId,
+      sim,
+      state,
+      result,
+      sentHistorySaved,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static CarrierLabAction decode(Object result) {
+    result as List<Object?>;
+    return CarrierLabAction(
+      draftId: result[0]! as String,
+      sim: result[1]! as String,
+      state: result[2]! as String,
+      result: result[3] as int?,
+      sentHistorySaved: result[4] as bool?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! CarrierLabAction || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(draftId, other.draftId) && _deepEquals(sim, other.sim) && _deepEquals(state, other.state) && _deepEquals(result, other.result) && _deepEquals(sentHistorySaved, other.sentHistorySaved);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'CarrierLabAction(draftId: $draftId, sim: $sim, state: $state, result: $result, sentHistorySaved: $sentHistorySaved)';
   }
 }
 
@@ -572,16 +2393,20 @@ class LoopbackLease {
   LoopbackLease({
     required this.bearer,
     required this.durationMillis,
+    this.serverCertificatePem,
   });
 
   String bearer;
 
   int durationMillis;
 
+  String? serverCertificatePem;
+
   List<Object?> _toList() {
     return <Object?>[
       bearer,
       durationMillis,
+      serverCertificatePem,
     ];
   }
 
@@ -593,6 +2418,7 @@ class LoopbackLease {
     return LoopbackLease(
       bearer: result[0]! as String,
       durationMillis: result[1]! as int,
+      serverCertificatePem: result[2] as String?,
     );
   }
 
@@ -605,7 +2431,7 @@ class LoopbackLease {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(bearer, other.bearer) && _deepEquals(durationMillis, other.durationMillis);
+    return _deepEquals(bearer, other.bearer) && _deepEquals(durationMillis, other.durationMillis) && _deepEquals(serverCertificatePem, other.serverCertificatePem);
   }
 
   @override
@@ -614,7 +2440,7 @@ class LoopbackLease {
 
   @override
   String toString() {
-    return 'LoopbackLease(bearer: $bearer, durationMillis: $durationMillis)';
+    return 'LoopbackLease(bearer: $bearer, durationMillis: $durationMillis, serverCertificatePem: $serverCertificatePem)';
   }
 }
 
@@ -680,6 +2506,7 @@ class QueryScope {
     required this.verification,
     this.from,
     this.until,
+    this.readInbox,
   });
 
   String label;
@@ -702,6 +2529,8 @@ class QueryScope {
 
   int? until;
 
+  bool? readInbox;
+
   List<Object?> _toList() {
     return <Object?>[
       label,
@@ -714,6 +2543,7 @@ class QueryScope {
       verification,
       from,
       until,
+      readInbox,
     ];
   }
 
@@ -733,6 +2563,7 @@ class QueryScope {
       verification: result[7]! as bool,
       from: result[8] as int?,
       until: result[9] as int?,
+      readInbox: result[10] as bool?,
     );
   }
 
@@ -745,7 +2576,7 @@ class QueryScope {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(label, other.label) && _deepEquals(senders, other.senders) && _deepEquals(allSenders, other.allSenders) && _deepEquals(sims, other.sims) && _deepEquals(directions, other.directions) && _deepEquals(fields, other.fields) && _deepEquals(operations, other.operations) && _deepEquals(verification, other.verification) && _deepEquals(from, other.from) && _deepEquals(until, other.until);
+    return _deepEquals(label, other.label) && _deepEquals(senders, other.senders) && _deepEquals(allSenders, other.allSenders) && _deepEquals(sims, other.sims) && _deepEquals(directions, other.directions) && _deepEquals(fields, other.fields) && _deepEquals(operations, other.operations) && _deepEquals(verification, other.verification) && _deepEquals(from, other.from) && _deepEquals(until, other.until) && _deepEquals(readInbox, other.readInbox);
   }
 
   @override
@@ -754,7 +2585,7 @@ class QueryScope {
 
   @override
   String toString() {
-    return 'QueryScope(label: $label, senders: $senders, allSenders: $allSenders, sims: $sims, directions: $directions, fields: $fields, operations: $operations, verification: $verification, from: $from, until: $until)';
+    return 'QueryScope(label: $label, senders: $senders, allSenders: $allSenders, sims: $sims, directions: $directions, fields: $fields, operations: $operations, verification: $verification, from: $from, until: $until, readInbox: $readInbox)';
   }
 }
 
@@ -831,6 +2662,8 @@ class InboxQueryStatus {
     this.tag,
     this.until,
     this.beta,
+    this.androidClients,
+    this.mcpLocal,
   });
 
   bool readGranted;
@@ -845,6 +2678,10 @@ class InboxQueryStatus {
 
   bool? beta;
 
+  List<QueryClient>? androidClients;
+
+  bool? mcpLocal;
+
   List<Object?> _toList() {
     return <Object?>[
       readGranted,
@@ -853,6 +2690,8 @@ class InboxQueryStatus {
       tag,
       until,
       beta,
+      androidClients,
+      mcpLocal,
     ];
   }
 
@@ -868,6 +2707,8 @@ class InboxQueryStatus {
       tag: result[3] as String?,
       until: result[4] as int?,
       beta: result[5] as bool?,
+      androidClients: (result[6] as List<Object?>?)?.cast<QueryClient>(),
+      mcpLocal: result[7] as bool?,
     );
   }
 
@@ -880,7 +2721,7 @@ class InboxQueryStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(readGranted, other.readGranted) && _deepEquals(simGranted, other.simGranted) && _deepEquals(slots, other.slots) && _deepEquals(tag, other.tag) && _deepEquals(until, other.until) && _deepEquals(beta, other.beta);
+    return _deepEquals(readGranted, other.readGranted) && _deepEquals(simGranted, other.simGranted) && _deepEquals(slots, other.slots) && _deepEquals(tag, other.tag) && _deepEquals(until, other.until) && _deepEquals(beta, other.beta) && _deepEquals(androidClients, other.androidClients) && _deepEquals(mcpLocal, other.mcpLocal);
   }
 
   @override
@@ -889,7 +2730,57 @@ class InboxQueryStatus {
 
   @override
   String toString() {
-    return 'InboxQueryStatus(readGranted: $readGranted, simGranted: $simGranted, slots: $slots, tag: $tag, until: $until, beta: $beta)';
+    return 'InboxQueryStatus(readGranted: $readGranted, simGranted: $simGranted, slots: $slots, tag: $tag, until: $until, beta: $beta, androidClients: $androidClients, mcpLocal: $mcpLocal)';
+  }
+}
+
+class QueryAppStatus {
+  QueryAppStatus({
+    required this.canOpen,
+    required this.connected,
+  });
+
+  bool canOpen;
+
+  bool connected;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      canOpen,
+      connected,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static QueryAppStatus decode(Object result) {
+    result as List<Object?>;
+    return QueryAppStatus(
+      canOpen: result[0]! as bool,
+      connected: result[1]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! QueryAppStatus || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(canOpen, other.canOpen) && _deepEquals(connected, other.connected);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'QueryAppStatus(canOpen: $canOpen, connected: $connected)';
   }
 }
 
@@ -1064,71 +2955,167 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is FoundationMode) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is ReadTrialState) {
+    }    else if (value is OwnerSmsInboxFolder) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    }    else if (value is SampleClient) {
+    }    else if (value is OwnerSmsInboxAction) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    }    else if (value is SamplePreset) {
+    }    else if (value is OwnerExpenseDirection) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    }    else if (value is SampleAuditKind) {
+    }    else if (value is ReadTrialState) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    }    else if (value is SampleAvailability) {
+    }    else if (value is SampleClient) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    }    else if (value is SampleDenial) {
+    }    else if (value is SamplePreset) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    }    else if (value is QueryClient) {
+    }    else if (value is SampleAuditKind) {
       buffer.putUint8(136);
       writeValue(buffer, value.index);
-    }    else if (value is FoundationStatus) {
+    }    else if (value is SampleAvailability) {
       buffer.putUint8(137);
-      writeValue(buffer, value.encode());
-    }    else if (value is ReadTrialStatus) {
+      writeValue(buffer, value.index);
+    }    else if (value is SampleDenial) {
       buffer.putUint8(138);
-      writeValue(buffer, value.encode());
-    }    else if (value is SamplePairing) {
+      writeValue(buffer, value.index);
+    }    else if (value is QueryClient) {
       buffer.putUint8(139);
-      writeValue(buffer, value.encode());
-    }    else if (value is SampleInstallation) {
+      writeValue(buffer, value.index);
+    }    else if (value is FoundationStatus) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is SampleAudit) {
+    }    else if (value is OwnerMessagingStatus) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is SampleAccess) {
+    }    else if (value is OwnerIncomingSms) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is SampleProbe) {
+    }    else if (value is OwnerSmsInboxCursor) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is LoopbackLease) {
+    }    else if (value is OwnerSmsInboxQuery) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is PreviewOperation) {
+    }    else if (value is OwnerSmsInboxPage) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    }    else if (value is QueryScope) {
+    }    else if (value is OwnerSmsConversation) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    }    else if (value is QueryReview) {
+    }    else if (value is OwnerSmsConversationsPage) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    }    else if (value is InboxQueryStatus) {
+    }    else if (value is OwnerSmsThreadMessage) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    }    else if (value is SenderContact) {
+    }    else if (value is OwnerSmsThreadPage) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    }    else if (value is SenderContactPage) {
+    }    else if (value is OwnerExportQuery) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    }    else if (value is SenderAddress) {
+    }    else if (value is OwnerExportRow) {
       buffer.putUint8(151);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerExportSearchResult) {
+      buffer.putUint8(152);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerExportProgress) {
+      buffer.putUint8(153);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerExportSelection) {
+      buffer.putUint8(154);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerExportPreview) {
+      buffer.putUint8(155);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerSmsDeleteReview) {
+      buffer.putUint8(156);
+      writeValue(buffer, value.encode());
+    }    else if (value is SystemSmsDraft) {
+      buffer.putUint8(157);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerExpenseEntry) {
+      buffer.putUint8(158);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerExpenseDetails) {
+      buffer.putUint8(159);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerExpenseAudit) {
+      buffer.putUint8(160);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerExpenseRule) {
+      buffer.putUint8(161);
+      writeValue(buffer, value.encode());
+    }    else if (value is SendLabDraft) {
+      buffer.putUint8(162);
+      writeValue(buffer, value.encode());
+    }    else if (value is SmsComposerSnapshot) {
+      buffer.putUint8(163);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerSmsSubmission) {
+      buffer.putUint8(164);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerSimProfile) {
+      buffer.putUint8(165);
+      writeValue(buffer, value.encode());
+    }    else if (value is OwnerSmsProfile) {
+      buffer.putUint8(166);
+      writeValue(buffer, value.encode());
+    }    else if (value is SendLabSnapshot) {
+      buffer.putUint8(167);
+      writeValue(buffer, value.encode());
+    }    else if (value is CarrierLabAction) {
+      buffer.putUint8(168);
+      writeValue(buffer, value.encode());
+    }    else if (value is ReadTrialStatus) {
+      buffer.putUint8(169);
+      writeValue(buffer, value.encode());
+    }    else if (value is SamplePairing) {
+      buffer.putUint8(170);
+      writeValue(buffer, value.encode());
+    }    else if (value is SampleInstallation) {
+      buffer.putUint8(171);
+      writeValue(buffer, value.encode());
+    }    else if (value is SampleAudit) {
+      buffer.putUint8(172);
+      writeValue(buffer, value.encode());
+    }    else if (value is SampleAccess) {
+      buffer.putUint8(173);
+      writeValue(buffer, value.encode());
+    }    else if (value is SampleProbe) {
+      buffer.putUint8(174);
+      writeValue(buffer, value.encode());
+    }    else if (value is LoopbackLease) {
+      buffer.putUint8(175);
+      writeValue(buffer, value.encode());
+    }    else if (value is PreviewOperation) {
+      buffer.putUint8(176);
+      writeValue(buffer, value.encode());
+    }    else if (value is QueryScope) {
+      buffer.putUint8(177);
+      writeValue(buffer, value.encode());
+    }    else if (value is QueryReview) {
+      buffer.putUint8(178);
+      writeValue(buffer, value.encode());
+    }    else if (value is InboxQueryStatus) {
+      buffer.putUint8(179);
+      writeValue(buffer, value.encode());
+    }    else if (value is QueryAppStatus) {
+      buffer.putUint8(180);
+      writeValue(buffer, value.encode());
+    }    else if (value is SenderContact) {
+      buffer.putUint8(181);
+      writeValue(buffer, value.encode());
+    }    else if (value is SenderContactPage) {
+      buffer.putUint8(182);
+      writeValue(buffer, value.encode());
+    }    else if (value is SenderAddress) {
+      buffer.putUint8(183);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1143,54 +3130,121 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : FoundationMode.values[value];
       case 130:
         final value = readValue(buffer) as int?;
-        return value == null ? null : ReadTrialState.values[value];
+        return value == null ? null : OwnerSmsInboxFolder.values[value];
       case 131:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SampleClient.values[value];
+        return value == null ? null : OwnerSmsInboxAction.values[value];
       case 132:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SamplePreset.values[value];
+        return value == null ? null : OwnerExpenseDirection.values[value];
       case 133:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SampleAuditKind.values[value];
+        return value == null ? null : ReadTrialState.values[value];
       case 134:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SampleAvailability.values[value];
+        return value == null ? null : SampleClient.values[value];
       case 135:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SampleDenial.values[value];
+        return value == null ? null : SamplePreset.values[value];
       case 136:
         final value = readValue(buffer) as int?;
-        return value == null ? null : QueryClient.values[value];
+        return value == null ? null : SampleAuditKind.values[value];
       case 137:
-        return FoundationStatus.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : SampleAvailability.values[value];
       case 138:
-        return ReadTrialStatus.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : SampleDenial.values[value];
       case 139:
-        return SamplePairing.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : QueryClient.values[value];
       case 140:
-        return SampleInstallation.decode(readValue(buffer)!);
+        return FoundationStatus.decode(readValue(buffer)!);
       case 141:
-        return SampleAudit.decode(readValue(buffer)!);
+        return OwnerMessagingStatus.decode(readValue(buffer)!);
       case 142:
-        return SampleAccess.decode(readValue(buffer)!);
+        return OwnerIncomingSms.decode(readValue(buffer)!);
       case 143:
-        return SampleProbe.decode(readValue(buffer)!);
+        return OwnerSmsInboxCursor.decode(readValue(buffer)!);
       case 144:
-        return LoopbackLease.decode(readValue(buffer)!);
+        return OwnerSmsInboxQuery.decode(readValue(buffer)!);
       case 145:
-        return PreviewOperation.decode(readValue(buffer)!);
+        return OwnerSmsInboxPage.decode(readValue(buffer)!);
       case 146:
-        return QueryScope.decode(readValue(buffer)!);
+        return OwnerSmsConversation.decode(readValue(buffer)!);
       case 147:
-        return QueryReview.decode(readValue(buffer)!);
+        return OwnerSmsConversationsPage.decode(readValue(buffer)!);
       case 148:
-        return InboxQueryStatus.decode(readValue(buffer)!);
+        return OwnerSmsThreadMessage.decode(readValue(buffer)!);
       case 149:
-        return SenderContact.decode(readValue(buffer)!);
+        return OwnerSmsThreadPage.decode(readValue(buffer)!);
       case 150:
-        return SenderContactPage.decode(readValue(buffer)!);
+        return OwnerExportQuery.decode(readValue(buffer)!);
       case 151:
+        return OwnerExportRow.decode(readValue(buffer)!);
+      case 152:
+        return OwnerExportSearchResult.decode(readValue(buffer)!);
+      case 153:
+        return OwnerExportProgress.decode(readValue(buffer)!);
+      case 154:
+        return OwnerExportSelection.decode(readValue(buffer)!);
+      case 155:
+        return OwnerExportPreview.decode(readValue(buffer)!);
+      case 156:
+        return OwnerSmsDeleteReview.decode(readValue(buffer)!);
+      case 157:
+        return SystemSmsDraft.decode(readValue(buffer)!);
+      case 158:
+        return OwnerExpenseEntry.decode(readValue(buffer)!);
+      case 159:
+        return OwnerExpenseDetails.decode(readValue(buffer)!);
+      case 160:
+        return OwnerExpenseAudit.decode(readValue(buffer)!);
+      case 161:
+        return OwnerExpenseRule.decode(readValue(buffer)!);
+      case 162:
+        return SendLabDraft.decode(readValue(buffer)!);
+      case 163:
+        return SmsComposerSnapshot.decode(readValue(buffer)!);
+      case 164:
+        return OwnerSmsSubmission.decode(readValue(buffer)!);
+      case 165:
+        return OwnerSimProfile.decode(readValue(buffer)!);
+      case 166:
+        return OwnerSmsProfile.decode(readValue(buffer)!);
+      case 167:
+        return SendLabSnapshot.decode(readValue(buffer)!);
+      case 168:
+        return CarrierLabAction.decode(readValue(buffer)!);
+      case 169:
+        return ReadTrialStatus.decode(readValue(buffer)!);
+      case 170:
+        return SamplePairing.decode(readValue(buffer)!);
+      case 171:
+        return SampleInstallation.decode(readValue(buffer)!);
+      case 172:
+        return SampleAudit.decode(readValue(buffer)!);
+      case 173:
+        return SampleAccess.decode(readValue(buffer)!);
+      case 174:
+        return SampleProbe.decode(readValue(buffer)!);
+      case 175:
+        return LoopbackLease.decode(readValue(buffer)!);
+      case 176:
+        return PreviewOperation.decode(readValue(buffer)!);
+      case 177:
+        return QueryScope.decode(readValue(buffer)!);
+      case 178:
+        return QueryReview.decode(readValue(buffer)!);
+      case 179:
+        return InboxQueryStatus.decode(readValue(buffer)!);
+      case 180:
+        return QueryAppStatus.decode(readValue(buffer)!);
+      case 181:
+        return SenderContact.decode(readValue(buffer)!);
+      case 182:
+        return SenderContactPage.decode(readValue(buffer)!);
+      case 183:
         return SenderAddress.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1249,6 +3303,1047 @@ class OwnerFoundationApi {
     )
     ;
     return pigeonVar_replyValue! as FoundationStatus;
+  }
+}
+
+class OwnerConversationsApi {
+  /// Constructor for [OwnerConversationsApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  OwnerConversationsApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<OwnerSmsConversationsPage?> conversations(String search, OwnerSmsInboxCursor? after) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerConversationsApi.conversations$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[search, after]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerSmsConversationsPage?;
+  }
+
+  Future<OwnerSmsThreadPage?> thread(String key, OwnerSmsInboxCursor? before) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerConversationsApi.thread$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key, before]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerSmsThreadPage?;
+  }
+}
+
+class OwnerMessageExtrasApi {
+  /// Constructor for [OwnerMessageExtrasApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  OwnerMessageExtrasApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<bool> copyText(String text, bool sensitive) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessageExtrasApi.copyText$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[text, sensitive]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<bool> openTarget(String kind, String value) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessageExtrasApi.openTarget$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[kind, value]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+}
+
+class OwnerExportApi {
+  /// Constructor for [OwnerExportApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  OwnerExportApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<OwnerExportSearchResult?> searchOwnerExport(OwnerExportQuery query) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExportApi.searchOwnerExport$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[query]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerExportSearchResult?;
+  }
+
+  Future<OwnerExportProgress?> ownerExportProgress() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExportApi.ownerExportProgress$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerExportProgress?;
+  }
+
+  Future<List<OwnerExportRow>?> pageOwnerExport(int offset) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExportApi.pageOwnerExport$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[offset]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return (pigeonVar_replyValue as List<Object?>?)?.cast<OwnerExportRow>();
+  }
+
+  Future<OwnerExportPreview?> previewOwnerExport(OwnerExportSelection selection, bool includeText) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExportApi.previewOwnerExport$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[selection, includeText]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerExportPreview?;
+  }
+
+  Future<bool> copyOwnerExport(OwnerExportSelection selection, bool includeText) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExportApi.copyOwnerExport$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[selection, includeText]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<bool> saveOwnerExport(String format, OwnerExportSelection selection, bool includeText) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExportApi.saveOwnerExport$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[format, selection, includeText]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<void> clearOwnerExport() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExportApi.clearOwnerExport$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+}
+
+class OwnerMessagingApi {
+  /// Constructor for [OwnerMessagingApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  OwnerMessagingApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<OwnerMessagingStatus?> inspect() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.inspect$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerMessagingStatus?;
+  }
+
+  Future<bool> requestRole() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.requestRole$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<bool> requestReadAccess() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.requestReadAccess$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<bool> dismissDefaultPrompt() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.dismissDefaultPrompt$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<bool> openDefaultApps() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.openDefaultApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<void> requestNotifications() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.requestNotifications$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<int?> reviewCallReply(String id) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.reviewCallReply$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as int?;
+  }
+
+  Future<OwnerSmsInboxPage?> inbox(OwnerSmsInboxQuery query) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.inbox$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[query]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerSmsInboxPage?;
+  }
+
+  Future<bool> organize(List<OwnerSmsInboxCursor> refs, OwnerSmsInboxAction action, String? label) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.organize$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[refs, action, label]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<bool> setRead(List<OwnerSmsInboxCursor> refs, bool read) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.setRead$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[refs, read]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<OwnerSmsDeleteReview?> prepareDelete(List<OwnerSmsInboxCursor> refs) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.prepareDelete$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[refs]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerSmsDeleteReview?;
+  }
+
+  Future<bool> confirmDelete(String id) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.confirmDelete$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<void> cancelDelete(String id) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.cancelDelete$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<SystemSmsDraft?> takeDraft() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.takeDraft$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as SystemSmsDraft?;
+  }
+}
+
+class OwnerExpensesApi {
+  /// Constructor for [OwnerExpensesApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  OwnerExpensesApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<OwnerExpenseAudit?> audit(int from, int until) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.audit$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[from, until]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerExpenseAudit?;
+  }
+
+  Future<OwnerExpenseDetails?> details(int rowId, int receivedAt) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.details$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[rowId, receivedAt]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerExpenseDetails?;
+  }
+
+  Future<String?> review(int rowId, int receivedAt) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.review$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[rowId, receivedAt]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as String?;
+  }
+
+  Future<int?> preview(int rowId, int receivedAt, OwnerExpenseRule rule) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.preview$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[rowId, receivedAt, rule]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as int?;
+  }
+
+  Future<bool> saveRule(int rowId, int receivedAt, OwnerExpenseRule rule) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerExpensesApi.saveRule$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[rowId, receivedAt, rule]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+}
+
+abstract class OwnerMessagingEvents {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  void openComposer(int revision);
+
+  void notificationConversationAvailable();
+
+  static void setUp(OwnerMessagingEvents? api, {
+    BinaryMessenger? binaryMessenger, 
+    String messageChannelSuffix = '',
+  }) 
+{
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.andhub_sms.OwnerMessagingEvents.openComposer$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final int arg_revision = args[0]! as int;
+          try {
+            api.openComposer(arg_revision);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.andhub_sms.OwnerMessagingEvents.notificationConversationAvailable$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            api.notificationConversationAvailable();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+  }
+}
+
+class OwnerSmsNotificationApi {
+  /// Constructor for [OwnerSmsNotificationApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  OwnerSmsNotificationApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<OwnerSmsConversation?> takeConversation() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSmsNotificationApi.takeConversation$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerSmsConversation?;
+  }
+}
+
+class OwnerSmsComposerApi {
+  /// Constructor for [OwnerSmsComposerApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  OwnerSmsComposerApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<OwnerSmsSubmission> sendNow(String recipient, String body, int slot) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.sendNow$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[recipient, body, slot]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as OwnerSmsSubmission;
+  }
+
+  Future<SmsComposerSnapshot?> inspect() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.inspect$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as SmsComposerSnapshot?;
+  }
+
+  Future<bool> requestAccess() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.requestAccess$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<String?> prepare(String recipient, String body, int slot, bool requiresDefaultRole) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.prepare$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[recipient, body, slot, requiresDefaultRole]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as String?;
+  }
+
+  Future<bool> confirm(String draftId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.confirm$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[draftId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<bool> cancel(String draftId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSmsComposerApi.cancel$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[draftId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+}
+
+class OwnerSmsProfileApi {
+  /// Constructor for [OwnerSmsProfileApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  OwnerSmsProfileApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<OwnerSmsProfile?> inspect() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSmsProfileApi.inspect$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as OwnerSmsProfile?;
+  }
+
+  Future<bool> save(OwnerSmsProfile profile) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSmsProfileApi.save$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[profile]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+}
+
+class OwnerSendLabApi {
+  /// Constructor for [OwnerSendLabApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  OwnerSendLabApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<bool> allowDirect(String client, List<String> recipients, List<int> slots) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.allowDirect$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[client, recipients, slots]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<SendLabSnapshot?> inspect() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.inspect$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as SendLabSnapshot?;
+  }
+
+  Future<void> setAllowed(String client, bool allowed) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.setAllowed$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[client, allowed]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<bool> review(String draftId, bool approve) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.review$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[draftId, approve]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<void> requestCarrierPermissions() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.requestCarrierPermissions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<bool> prepareCarrier(String recipient, int simSlot) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.prepareCarrier$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[recipient, simSlot]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<bool> dispatchCarrier(String draftId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerSendLabApi.dispatchCarrier$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[draftId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
   }
 }
 
@@ -1730,6 +4825,42 @@ class OwnerQueryApi {
     )
     ;
     return pigeonVar_replyValue as QueryScope?;
+  }
+
+  Future<QueryAppStatus?> appStatus(QueryClient client) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerQueryApi.appStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[client]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as QueryAppStatus?;
+  }
+
+  Future<bool> launchApp(QueryClient client, bool connect) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.andhub_sms.OwnerQueryApi.launchApp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[client, connect]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
   }
 
   Future<void> approve(QueryClient client, QueryScope scope, String? request) async {

@@ -1,8 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'loopback_page.dart';
 import 'owner_foundation.g.dart';
 import 'owner_session.dart';
 import 'owner_widgets.dart';
@@ -17,7 +15,6 @@ class AccessPage extends StatefulWidget {
 }
 
 class _AccessPageState extends State<AccessPage> {
-  SampleClient _selected = SampleClient.expenses;
   SampleProbe? _probe;
   SampleAccess? _probeSnapshot;
   bool _reviewing = false;
@@ -28,7 +25,7 @@ class _AccessPageState extends State<AccessPage> {
   Future<void> _check() async {
     SampleProbe? result;
     await _session.update(() async {
-      result = await _session.api.probeSample(_selected);
+      result = await _session.api.probeSample(SampleClient.expenses);
       return _session.api.inspectAccess();
     });
     if (mounted) {
@@ -190,26 +187,9 @@ class _AccessPageState extends State<AccessPage> {
                 ),
               ],
             ),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final client in SampleClient.values)
-                  ChoiceChip(
-                    avatar: Icon(client.icon, size: 18),
-                    label: Text(client.label(l10n)),
-                    selected: client == _selected,
-                    onSelected: _busy
-                        ? null
-                        : (_) => setState(() {
-                            _selected = client;
-                            _probe = null;
-                          }),
-                  ),
-              ],
-            ),
             const SizedBox(height: 8),
             for (final pairing in access.clients)
-              if (pairing.client == _selected)
+              if (pairing.client == SampleClient.expenses)
                 _pairing(context, pairing, access),
             if (probe != null)
               OwnerPanel(
@@ -305,24 +285,6 @@ class _AccessPageState extends State<AccessPage> {
               TextButton(
                 onPressed: _busy ? null : _check,
                 child: Text(l10n.checkAccess),
-              ),
-            if (kDebugMode &&
-                access.supportsAndroidPairing &&
-                active &&
-                !pairing.androidPaired)
-              OutlinedButton.icon(
-                onPressed: _busy || access.paused || !ready
-                    ? null
-                    : () => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => LoopbackPage(
-                            client: client,
-                            onEmergencyPause: () => _session.setPaused(true),
-                          ),
-                        ),
-                      ),
-                icon: const Icon(Icons.lan_outlined),
-                label: Text(l10n.localPreview),
               ),
           ],
         ),

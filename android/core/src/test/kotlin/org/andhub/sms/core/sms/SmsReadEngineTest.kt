@@ -62,6 +62,33 @@ class SmsReadEngineTest {
     private fun <T> SmsReadResult<T>.unwrap(): T = (this as Ok).value
 
     @Test
+    fun minimizedTelebirrTextAppliesToListDetailAndSearch() = runBlocking {
+        val lab = Lab(listOf(telebirrRow(telebirrFixture)), InboxBetaDisclosure)
+        lab.grant = lab.grant!!.copy(peers = setOf(PeerKey.SenderId("Telebirr")))
+        val query = SmsQuery(window, fields = setOf(SmsField.BODY))
+        val entry = lab.engine.list(query).unwrap().items.single()
+        assertEquals("Telebirr transfer sent: ETB 12.50.", entry.body)
+        assertEquals(entry.body, lab.engine.get(entry.id, query.fields).unwrap().body)
+        assertTrue(lab.engine.list(query.copy(literal = "fixture-only")).unwrap().items.isEmpty())
+        assertEquals(entry.id, lab.engine.list(query.copy(literal = "transfer sent")).unwrap().items.single().id)
+        lab.grant = lab.grant!!.copy(fields = setOf(SmsField.PEER))
+        assertNull(lab.engine.list(query).unwrap().items.single().body)
+    }
+
+    @Test
+    fun cbeSearchAndLookupUseOnlyTheApprovedProjection() = runBlocking {
+        val lab = Lab(listOf(cbeRow(cbeIncomingFixture)), InboxBetaDisclosure)
+        val query = SmsQuery(window, fields = setOf(SmsField.BODY))
+        assertTrue(lab.engine.list(query).unwrap().items.isEmpty())
+        lab.grant = lab.grant!!.copy(peers = setOf(PeerKey.SenderId("CBE")))
+        assertTrue(lab.engine.list(query.copy(literal = "fictional-cbe-receipt")).unwrap().items.isEmpty())
+        assertTrue(lab.engine.list(query.copy(literal = "901.01")).unwrap().items.isEmpty())
+        val entry = lab.engine.list(query.copy(literal = "account credited")).unwrap().items.single()
+        assertEquals("CBE account credited: ETB 42.75.", entry.body)
+        assertEquals(entry.body, lab.engine.get(entry.id, query.fields).unwrap().body)
+    }
+
+    @Test
     fun pagesWithEqualTimestampsUseTheRowTieBreakerAndBindTheCursor() = runBlocking {
         val lab = Lab(listOf(row(1, 10), row(2, 10), row(3, 10)))
         val request = SmsQuery(window, limit = 2)

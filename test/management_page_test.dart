@@ -1,6 +1,6 @@
 import 'package:andhub_sms/l10n/generated/app_localizations.dart';
 import 'package:andhub_sms/l10n/generated/app_localizations_en.dart';
-import 'package:andhub_sms/owner/loopback_page.dart';
+import 'package:andhub_sms/owner/owner_conversations_panel.dart';
 import 'package:andhub_sms/owner/owner_foundation.g.dart';
 import 'package:andhub_sms/owner/owner_page.dart';
 import 'package:flutter/foundation.dart';
@@ -46,7 +46,7 @@ class _ExpandedDelegate extends LocalizationsDelegate<AppLocalizations> {
 
 void main() {
   testWidgets(
-    'the explorer displays descriptors returned by the private native registry',
+    'Activity and Settings omit retired integration controls and entries',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(430, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -69,18 +69,39 @@ void main() {
           SampleAccess(
             paused: true,
             clients: [],
-            audit: [],
+            audit: [
+              SampleAudit(
+                kind: SampleAuditKind.readAllowed,
+                client: SampleClient.expenses,
+                at: 1,
+              ),
+              SampleAudit(
+                kind: SampleAuditKind.readAllowed,
+                client: SampleClient.reconciliation,
+                at: 2,
+              ),
+            ],
             supportsAndroidPairing: true,
           ),
         ],
       );
       messenger.setMockDecodedMessageHandler<Object?>(
         const BasicMessageChannel(
-          '$_prefix.OwnerLoopbackApi.operations',
-          OwnerLoopbackApi.pigeonChannelCodec,
+          '$_prefix.OwnerSmsComposerApi.inspect',
+          OwnerSmsComposerApi.pigeonChannelCodec,
         ),
         (_) async => [
-          [PreviewOperation(restPath: '/v1/status', mcpTool: 'sms_status')],
+          SmsComposerSnapshot(
+            permitted: true,
+            activeSlots: [1],
+            actions: [
+              CarrierLabAction(
+                draftId: 'synthetic-send',
+                sim: 'SIM 1',
+                state: 'submitted',
+              ),
+            ],
+          ),
         ],
       );
       await tester.pumpWidget(
@@ -94,12 +115,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Connections'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('MCP tool explorer'));
+      expect(find.text('MCP tool explorer'), findsNothing);
+      expect(find.text('REST endpoint explorer'), findsNothing);
+      await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('sms_status'), findsOneWidget);
-      await tester.tap(find.text('Service status'));
+      await tester.tap(find.text('Activity'));
       await tester.pumpAndSettle();
-      expect(find.text('Sample read grant required'), findsOneWidget);
+      expect(find.textContaining('Expenses'), findsOneWidget);
+      expect(find.textContaining('Reconciliation'), findsNothing);
+      expect(find.text('SIM 1 · Submitted to carrier'), findsOneWidget);
+      expect(find.text('Compose SMS'), findsNothing);
+      expect(find.text('Android SMS requests'), findsNothing);
+      expect(find.text('Synthetic SMS send lab'), findsNothing);
     },
   );
 
@@ -156,56 +183,103 @@ void main() {
     },
   );
 
-  testWidgets(
-    'preview grants are checked and the session expires through the native stop path',
-    (tester) async {
-      final messenger = tester.binding.defaultBinaryMessenger;
-      const codec = OwnerLoopbackApi.pigeonChannelCodec;
-      var stops = 0;
-      messenger.setMockDecodedMessageHandler<Object?>(
-        const BasicMessageChannel('$_prefix.OwnerLoopbackApi.start', codec),
-        (_) async => [
-          LoopbackLease(bearer: 'fixture-token', durationMillis: 2000),
-        ],
-      );
-      messenger.setMockDecodedMessageHandler<Object?>(
-        const BasicMessageChannel(
-          '$_prefix.OwnerLoopbackApi.checkAccess',
-          codec,
+  testWidgets('single-beta SMS role and sharing controls live in Settings', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var paused = false;
+    var defaultSettingsOpens = 0;
+    final pauseActions = <bool>[];
+    SampleAccess access() =>
+        SampleAccess(paused: paused, clients: [], audit: []);
+    messenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel(
+        '$_prefix.OwnerFoundationApi.inspect',
+        OwnerFoundationApi.pigeonChannelCodec,
+      ),
+      (_) async => [
+        FoundationStatus(
+          mode: FoundationMode.paused,
+          fixtureCount: 0,
+          singleBeta: true,
         ),
-        (_) async => [true],
-      );
-      messenger.setMockDecodedMessageHandler<Object?>(
-        const BasicMessageChannel('$_prefix.OwnerLoopbackApi.stop', codec),
-        (_) async {
-          stops++;
-          return [null];
-        },
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: LoopbackPage(
-            client: SampleClient.expenses,
-            onEmergencyPause: () async {},
-          ),
+      ],
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel(
+        '$_prefix.OwnerAccessApi.inspectAccess',
+        OwnerAccessApi.pigeonChannelCodec,
+      ),
+      (_) async => [access()],
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel(
+        '$_prefix.OwnerAccessApi.setAccessPaused',
+        OwnerAccessApi.pigeonChannelCodec,
+      ),
+      (args) async {
+        paused = (args! as List<Object?>).single as bool;
+        pauseActions.add(paused);
+        return [access()];
+      },
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel(
+        '$_prefix.OwnerMessagingApi.inspect',
+        OwnerMessagingApi.pigeonChannelCodec,
+      ),
+      (_) async => [
+        OwnerMessagingStatus(
+          roleHeld: true,
+          receiveGranted: true,
+          notifications: false,
         ),
-      );
-      await tester.tap(find.text('Start HTTP preview'));
-      await tester.pumpAndSettle();
-      final check = find.text('Check preview access');
-      await tester.ensureVisible(check);
-      await tester.tap(check);
-      await tester.pumpAndSettle();
-      expect(
-        find.text('The preview credential and read grant are active.'),
-        findsOneWidget,
-      );
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
-      expect(stops, 1);
-      expect(find.text('Preview expired'), findsOneWidget);
-      expect(find.text('HTTP preview running'), findsNothing);
-    },
-  );
+      ],
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel(
+        '$_prefix.OwnerMessagingApi.openDefaultApps',
+        OwnerMessagingApi.pigeonChannelCodec,
+      ),
+      (_) async {
+        defaultSettingsOpens++;
+        return [true];
+      },
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel(
+        '$_prefix.OwnerConversationsApi.conversations',
+        OwnerConversationsApi.pigeonChannelCodec,
+      ),
+      (_) async => [
+        OwnerSmsConversationsPage(rows: [], contactsGranted: false),
+      ],
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: OwnerPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(OwnerConversationsPanel), findsOneWidget);
+    expect(find.text('Pause all access'), findsNothing);
+    expect(find.text('Switch default SMS app'), findsNothing);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('AndHub is your default SMS app.'), findsOneWidget);
+    await tester.tap(find.text('Switch default SMS app'));
+    await tester.pumpAndSettle();
+    expect(defaultSettingsOpens, 1);
+
+    await tester.tap(find.text('Pause all access'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resume access'));
+    await tester.pumpAndSettle();
+    expect(pauseActions, [true, false]);
+    expect(find.text('Revoke all pairings'), findsOneWidget);
+  });
 }

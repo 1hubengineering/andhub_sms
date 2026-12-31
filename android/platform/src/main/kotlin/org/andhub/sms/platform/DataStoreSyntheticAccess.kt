@@ -1,5 +1,6 @@
 package org.andhub.sms.platform
 
+import androidx.datastore.core.DataMigration
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -26,8 +27,17 @@ import org.andhub.sms.core.sms.SmsField
 import org.andhub.sms.core.sms.SmsReadOperation
 import org.andhub.sms.core.sms.SmsWindow
 
-class DataStoreSyntheticAccess(file: File, scope: CoroutineScope) : AccessStore {
-    private val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
+class DataStoreSyntheticAccess(
+    file: File,
+    scope: CoroutineScope,
+    retireLegacyIntegrations: Boolean = false,
+) : AccessStore {
+    private val activeSlots = if (retireLegacyIntegrations) slots - retiredPrincipals else slots
+    private val store = PreferenceDataStoreFactory.create(
+        migrations = if (retireLegacyIntegrations) listOf(RetireLegacyIntegrations()) else emptyList(),
+        scope = scope,
+        produceFile = { file },
+    )
 
     override suspend fun read(): AccessState = store.data.first().decode()
 
@@ -38,7 +48,7 @@ class DataStoreSyntheticAccess(file: File, scope: CoroutineScope) : AccessStore 
             data[paused] = state.paused
             data[revision] = state.revision
             data[pauseRevision] = state.pauseRevision
-            for ((id, keys) in slots) keys.write(data, state.pairings[id])
+            for ((id, keys) in activeSlots) keys.write(data, state.pairings[id])
         }.decode()
 
     private fun Preferences.decode(): AccessState {
@@ -49,7 +59,7 @@ class DataStoreSyntheticAccess(file: File, scope: CoroutineScope) : AccessStore 
             val epoch = this[revision] ?: throw IOException("Missing access revision")
             val inactive = this[paused] ?: throw IOException("Missing access switch")
             if (epoch < 0) throw IOException("Invalid access revision")
-            val records = slots.mapNotNull { (id, keys) -> keys.read(this, epoch)?.let { id to it } }.toMap()
+            val records = activeSlots.mapNotNull { (id, keys) -> keys.read(this, epoch)?.let { id to it } }.toMap()
             val pauseEpoch = this[pauseRevision] ?: if (version == SCHEMA_VERSION) {
                 throw IOException("Missing pause revision")
             } else 0L
@@ -60,6 +70,21 @@ class DataStoreSyntheticAccess(file: File, scope: CoroutineScope) : AccessStore 
         } catch (error: IllegalArgumentException) {
             throw IOException("Invalid query access settings", error)
         }
+    }
+
+    private class RetireLegacyIntegrations : DataMigration<Preferences> {
+        override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+            currentData.asMap().keys.any(::retired)
+
+        override suspend fun migrate(currentData: Preferences): Preferences =
+            currentData.toMutablePreferences().apply {
+                currentData.asMap().keys.filter(::retired).forEach { remove(it) }
+            }
+
+        override suspend fun cleanUp() = Unit
+
+        private fun retired(key: Preferences.Key<*>): Boolean =
+            key.name.startsWith("mcp_") || key.name.startsWith("reconciliation_")
     }
 
     private class Slot(prefix: String) {
@@ -174,6 +199,7 @@ class DataStoreSyntheticAccess(file: File, scope: CoroutineScope) : AccessStore 
         val paused = booleanPreferencesKey("access_paused")
         val revision = longPreferencesKey("access_revision")
         val pauseRevision = longPreferencesKey("pause_revision")
+        val retiredPrincipals = setOf(DemoClient.MCP.principal, DemoClient.RECONCILIATION.principal)
         val slots = mapOf(
             DemoClient.EXPENSES.principal to Slot("expenses"),
             DemoClient.RECONCILIATION.principal to Slot("reconciliation"),

@@ -22,12 +22,16 @@ import org.andhub.sms.ipc.IpcQuery
 import org.andhub.sms.ipc.IpcReadQuery
 import org.andhub.sms.ipc.IpcReadPage
 import org.andhub.sms.ipc.IpcPairingProposal
+import org.andhub.sms.ipc.IpcSendResult
 
 data class ConnectorInstall(val component: ComponentName, val signerSha256: String)
 
 enum class ConnectorError {
     UNTRUSTED_INSTALL, ACCESS_DENIED, BAD_REQUEST, UNSUPPORTED_VERSION, SERVICE_UNAVAILABLE, BUSY, NOT_FOUND, INVALID_CURSOR,
+    ACTION_APPROVAL_REQUIRED, IDEMPOTENCY_CONFLICT, ACTION_EXPIRED, SIM_UNAVAILABLE,
 }
+
+data class SendState(val draftId: String?, val actionId: String?, val state: String, val expiresAt: Long)
 
 sealed interface ConnectorResult<out T> {
     data class Success<T>(val value: T) : ConnectorResult<T>
@@ -169,6 +173,40 @@ class AndHubConnection internal constructor(
     val minor: Int,
 ) : Closeable {
     val isConnected: Boolean get() = binding.remote?.asBinder()?.isBinderAlive == true
+
+    suspend fun prepareDraft(recipient: String, body: String, simId: String, idempotencyKey: String) =
+        sendOperation { it.prepareDraft(session, recipient, body, simId, idempotencyKey) }
+
+    suspend fun sendDraft(draftId: String, idempotencyKey: String) =
+        sendOperation { it.sendDraft(session, draftId, idempotencyKey) }
+
+    suspend fun getSendStatus(actionId: String) = sendOperation { it.getSendStatus(session, actionId) }
+
+    suspend fun sendSms(recipient: String, body: String, simId: String, idempotencyKey: String): ConnectorResult<SendState> {
+        if (minor < 3) return failure(ConnectorError.UNSUPPORTED_VERSION)
+        return sendOperation { it.sendSms(session, recipient, body, simId, idempotencyKey) }
+    }
+
+    suspend fun sendSims(): ConnectorResult<Map<Int, String>> = invoke { remote ->
+        if (minor < 3) return@invoke failure(ConnectorError.UNSUPPORTED_VERSION)
+        val response = remote.getSendAccess(session)
+        if (response.status != IAndHubSms.OK) failure(response.status)
+        else ConnectorResult.Success(mapOf(1 to response.sim1, 2 to response.sim2).mapNotNull { (slot, id) ->
+            id?.let { slot to it }
+        }.toMap())
+    }
+
+    private suspend fun sendOperation(call: (IAndHubSms) -> IpcSendResult): ConnectorResult<SendState> {
+        if (minor < 2) return failure(ConnectorError.UNSUPPORTED_VERSION)
+        return invoke { remote ->
+            val result = call(remote)
+            when {
+                result.status != IAndHubSms.OK -> failure(result.status)
+                result.state == null -> failure(ConnectorError.SERVICE_UNAVAILABLE)
+                else -> ConnectorResult.Success(SendState(result.draftId, result.actionId, result.state, result.expiresAt))
+            }
+        }
+    }
 
     suspend fun access(): ConnectorResult<ReadAccess> = invoke { remote ->
         val response = remote.getAccess(session)
@@ -325,5 +363,9 @@ private fun failure(status: Int) = failure(when (status) {
     IAndHubSms.BUSY -> ConnectorError.BUSY
     IAndHubSms.NOT_FOUND -> ConnectorError.NOT_FOUND
     IAndHubSms.INVALID_CURSOR -> ConnectorError.INVALID_CURSOR
+    IAndHubSms.ACTION_APPROVAL_REQUIRED -> ConnectorError.ACTION_APPROVAL_REQUIRED
+    IAndHubSms.IDEMPOTENCY_CONFLICT -> ConnectorError.IDEMPOTENCY_CONFLICT
+    IAndHubSms.ACTION_EXPIRED -> ConnectorError.ACTION_EXPIRED
+    IAndHubSms.SIM_UNAVAILABLE -> ConnectorError.SIM_UNAVAILABLE
     else -> ConnectorError.SERVICE_UNAVAILABLE
 })

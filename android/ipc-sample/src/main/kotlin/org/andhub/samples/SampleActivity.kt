@@ -13,6 +13,7 @@ import android.view.WindowInsets
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,7 +61,7 @@ class SampleActivity : Activity() {
                 insets
             }
             addView(TextView(context).apply {
-                text = if (packageName.endsWith("reconciliation")) "Reconciliation sample" else "Expenses sample"
+                text = "Expenses sample"
                 textSize = 24f
             })
             addView(output)
@@ -128,7 +129,7 @@ class SampleActivity : Activity() {
                 "connect" -> connect()
                 "read" -> read()
                 "resync" -> connect { pages() }
-                "outside" -> read(sender = if (packageName.endsWith("reconciliation")) "DEMO-EXPENSES" else "DEMO-RECONCILIATION")
+                "outside" -> read(sender = "DEMO-OUTSIDE")
                 "oversize" -> read(sender = "A".repeat(9_000))
                 "version" -> connect(major = 2)
                 "pin" -> connect(pin = "0".repeat(64))
@@ -139,6 +140,8 @@ class SampleActivity : Activity() {
                 "state" -> if (connection?.isConnected == true) "BINDING_ACTIVE" else "BINDING_LOST"
                 "scoped-pair" -> if (BuildConfig.DEBUG || INBOX_TRIAL) requestPairing() else return@launch
                 "scoped-connect" -> if (BuildConfig.DEBUG || INBOX_TRIAL) connect(minor = 1) { scopedRead("scoped-list") } else return@launch
+                "send-lab-prepare", "send-lab-execute", "send-lab-status", "send-lab-conflict" ->
+                    if (BuildConfig.DEBUG) connect(minor = 2) { sendLab(command) } else return@launch
                 in BACKGROUND_CHECKS -> if (BuildConfig.DEBUG) scopedRead(command) else return@launch
                 else -> return@launch
             }
@@ -174,6 +177,36 @@ class SampleActivity : Activity() {
     private fun client(pin: String = BuildConfig.HOST_SIGNER) = AndHubClient(
         this, ConnectorInstall(ComponentName(BuildConfig.HOST_PACKAGE, "$HOST.ipc.SyntheticSmsService"), pin), bindTimeoutMillis = 15_000,
     )
+
+    private suspend fun sendLab(command: String): String {
+        val remote = connection ?: return "BINDING_MISSING"
+        val state = getSharedPreferences("send-lab-fixture", MODE_PRIVATE)
+        val draft = state.getString("draft", null)
+        val sendKey = state.getString("key", null)
+        val result = when (command) {
+            "send-lab-prepare" -> remote.prepareDraft("+14155550123", "AndHub synthetic SMS fixture",
+                if (packageName.endsWith("expenses")) "8c21d625-0dda-414c-aa36-65e9be0fc151"
+                else "8c21d625-0dda-414c-aa36-65e9be0fc152", UUID.randomUUID().toString())
+            "send-lab-status" -> remote.getSendStatus(state.getString("action", null) ?: return "NO_ACTION")
+            "send-lab-conflict" -> remote.sendDraft(draft ?: return "NO_DRAFT", UUID.randomUUID().toString())
+            else -> remote.sendDraft(draft ?: return "NO_DRAFT", sendKey ?: return "NO_SEND_KEY")
+        }
+        return when (result) {
+            is ConnectorResult.Failure -> result.error.name
+            is ConnectorResult.Success -> {
+                val value = result.value
+                if (command == "send-lab-prepare") {
+                    state.edit().putString("draft", value.draftId).putString("key", UUID.randomUUID().toString())
+                        .remove("action").apply()
+                } else if (command == "send-lab-execute") {
+                    val previous = state.getString("action", null)
+                    if (previous != null && previous != value.actionId) return "DUPLICATE_ACTION"
+                    state.edit().putString("action", value.actionId).apply()
+                }
+                value.state.uppercase(java.util.Locale.ROOT)
+            }
+        }
+    }
 
     private suspend fun requestPairing(): String = when (val reply = client().requestPairing(
         QueryProposal(if (INBOX_TRIAL) emptyList() else listOf("BANK-A", "WALLET-B"), INBOX_TRIAL, setOf(1, 2), setOf("INBOX"),

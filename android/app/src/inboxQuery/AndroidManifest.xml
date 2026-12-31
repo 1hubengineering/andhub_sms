@@ -5,7 +5,6 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <queries>
         <package android:name="org.andhub.samples.expenses" />
-        <package android:name="org.andhub.samples.reconciliation" />
     </queries>
     <application android:label="AndHub Inbox Query Trial" tools:replace="android:label">
         <service android:name=".ipc.SyntheticSmsService" android:exported="true" />

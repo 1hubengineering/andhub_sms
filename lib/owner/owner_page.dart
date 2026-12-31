@@ -5,12 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'access_page.dart';
+import 'default_sms_panel.dart';
 import 'management_pages.dart';
+import 'owner_conversations_panel.dart';
 import 'owner_foundation.g.dart';
 import 'owner_session.dart';
 import 'owner_widgets.dart';
 import 'read_trial_page.dart';
 import 'query_access_page.dart';
+import 'sms_composer_panel.dart';
 
 class OwnerPage extends StatefulWidget {
   const OwnerPage({super.key});
@@ -21,12 +24,19 @@ class OwnerPage extends StatefulWidget {
 
 enum _Destination { home, apps, activity, settings }
 
-class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
+class _OwnerPageState extends State<OwnerPage>
+    with WidgetsBindingObserver
+    implements OwnerMessagingEvents {
   final _session = OwnerSession();
   final _foundation = OwnerFoundationApi();
+  final _notifications = OwnerSmsNotificationApi();
   bool _reviewOpen = false;
+  bool _openingNotification = false;
+  bool _recheckNotification = false;
+  OwnerSmsConversation? _notificationConversation;
   FoundationStatus? _status;
   bool _loading = false;
+  int _composerRevision = 0;
   _Destination _destination = _Destination.home;
 
   bool get _android =>
@@ -37,11 +47,13 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (_android) {
+      OwnerMessagingEvents.setUp(this);
       unawaited(_session.refresh());
       unawaited(_inspect(_foundation.inspect));
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => unawaited(_reviewRequest()),
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_reviewRequest());
+        notificationConversationAvailable();
+      });
     }
   }
 
@@ -51,6 +63,9 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
       unawaited(_session.refresh());
       unawaited(_inspect(_foundation.inspect));
       unawaited(_reviewRequest());
+      notificationConversationAvailable();
+    } else if (_notificationConversation != null) {
+      setState(() => _notificationConversation = null);
     }
   }
 
@@ -58,9 +73,23 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
     if (_reviewOpen || !mounted) return;
     _reviewOpen = true;
     try {
+      try {
+        final status = await OwnerMessagingApi().inspect();
+        if (!mounted) return;
+        if (status?.composeRevision case final revision?) {
+          openComposer(revision);
+        }
+      } on PlatformException {
+        // The default messaging profile is optional.
+      }
       final pending = await OwnerQueryApi().pendingReview();
       if (!mounted || pending == null) return;
+      if (pending.client != QueryClient.expenses) {
+        await OwnerQueryApi().decline(pending.id);
+        return;
+      }
       final inbox = await OwnerQueryApi().inboxStatus();
+      final status = _status ?? await _foundation.inspect();
       if (!mounted) return;
       final accepted = await showDialog<bool>(
         context: context,
@@ -68,6 +97,7 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
           client: pending.client,
           request: pending,
           inbox: inbox,
+          compact: status.singleBeta,
         ),
       );
       if (accepted != true) await OwnerQueryApi().decline(pending.id);
@@ -82,8 +112,52 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_android) OwnerMessagingEvents.setUp(null);
     _session.dispose();
     super.dispose();
+  }
+
+  @override
+  void openComposer(int revision) {
+    if (!mounted || revision <= _composerRevision) return;
+    setState(() {
+      _destination = _Destination.activity;
+      _composerRevision = revision;
+      _notificationConversation = null;
+    });
+  }
+
+  @override
+  void notificationConversationAvailable() => unawaited(_openNotification());
+
+  Future<void> _openNotification() async {
+    if (!mounted) return;
+    if (_openingNotification) {
+      _recheckNotification = true;
+      return;
+    }
+    _openingNotification = true;
+    try {
+      final conversation = await _notifications.takeConversation();
+      if (!mounted ||
+          conversation == null ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      setState(() {
+        _destination = _Destination.home;
+        _notificationConversation = conversation;
+      });
+    } on PlatformException {
+      // The notification route is optional and Home remains available.
+    } finally {
+      _openingNotification = false;
+      if (_recheckNotification) {
+        _recheckNotification = false;
+        if (mounted) notificationConversationAvailable();
+      }
+    }
   }
 
   Future<void> _inspect(Future<FoundationStatus> Function() operation) async {
@@ -102,7 +176,10 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
   void _select(int index) {
     final next = _Destination.values[index];
     if (next == _destination) return;
-    setState(() => _destination = next);
+    setState(() {
+      _destination = next;
+      _notificationConversation = null;
+    });
     unawaited(_session.refresh());
   }
 
@@ -116,62 +193,83 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
       (Icons.history, Icons.history, l10n.activity),
       (Icons.settings_outlined, Icons.settings, l10n.settings),
     ];
+    final brand = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              Icons.sms_outlined,
+              color: colors.onPrimaryContainer,
+              size: 20,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            l10n.appName,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+    final betaHome =
+        _android &&
+        _destination == _Destination.home &&
+        _status?.singleBeta == true;
     final content = switch (_destination) {
       _Destination.home => ListenableBuilder(
         listenable: _session,
-        builder: (context, _) => _home(context),
+        builder: (context, _) => _home(context, brand),
       ),
-      _Destination.apps => AccessPage(session: _session),
-      _Destination.activity => ActivityPage(session: _session),
+      _Destination.apps => switch (_status?.singleBeta) {
+        true => const QueryAccessPage(compact: true, showBuiltInExpenses: true),
+        false => AccessPage(session: _session),
+        null => Center(
+          child: _loading
+              ? const CircularProgressIndicator()
+              : Text(l10n.nativeUnavailable),
+        ),
+      },
+      _Destination.activity => ActivityPage(
+        session: _session,
+        composerRevision: _composerRevision,
+      ),
       _Destination.settings => ManagementSettings(
         session: _session,
         version: _status?.appVersion,
+        singleBeta: _status?.singleBeta ?? false,
       ),
     };
     return LayoutBuilder(
       builder: (context, box) {
         final wide = box.maxWidth >= 700;
         return Scaffold(
-          appBar: AppBar(
-            titleSpacing: 20,
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      Icons.sms_outlined,
-                      color: colors.onPrimaryContainer,
-                      size: 20,
-                    ),
-                  ),
+          appBar: betaHome
+              ? null
+              : AppBar(
+                  titleSpacing: 20,
+                  title: _destination == _Destination.home
+                      ? brand
+                      : Text(items[_destination.index].$3),
+                  actions: [
+                    if (_android)
+                      IconButton(
+                        tooltip: l10n.refresh,
+                        icon: const Icon(Icons.refresh),
+                        onPressed: () {
+                          unawaited(_session.refresh());
+                          unawaited(_inspect(_foundation.inspect));
+                        },
+                      ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    l10n.appName,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              if (_android)
-                IconButton(
-                  tooltip: l10n.refresh,
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () {
-                    unawaited(_session.refresh());
-                    unawaited(_inspect(_foundation.inspect));
-                  },
-                ),
-            ],
-          ),
           body: SafeArea(
             child: !_android
                 ? OwnerList(
@@ -222,7 +320,24 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _home(BuildContext context) {
+  Widget _home(BuildContext context, Widget brand) {
+    void newMessage() => openOwnerPage(
+      context,
+      'New message',
+      const OwnerList(children: [SmsComposerPanel(showHeading: false)]),
+    );
+
+    final singleBeta = _status?.singleBeta;
+    if (singleBeta == null && _loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (singleBeta == true) {
+      return OwnerConversationsPanel(
+        title: brand,
+        onOpenComposer: openComposer,
+        notificationConversation: _notificationConversation,
+      );
+    }
     final l10n = context.strings;
     final theme = Theme.of(context);
     final access = _session.access;
@@ -232,9 +347,11 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
       children: [
         OwnerHeading(l10n.home, large: true),
         const SizedBox(height: 6),
-        Text(l10n.setupDetail, style: theme.textTheme.bodyLarge),
+        if (singleBeta == false)
+          Text(l10n.setupDetail, style: theme.textTheme.bodyLarge),
         const SizedBox(height: 18),
-        if (_session.access?.supportsAndroidPairing == true)
+        DefaultSmsPanel(onOpenComposer: openComposer, onCompose: newMessage),
+        if (singleBeta == false && access?.supportsAndroidPairing == true)
           OwnerLink(
             icon: Icons.link,
             title: 'SMS query clients',
@@ -258,7 +375,7 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
           color: const Color(0xff12483c),
           children: [
             AccessControls(session: _session, lightOnDark: true),
-            if (count != null) ...[
+            if (singleBeta == false && count != null) ...[
               const SizedBox(height: 10),
               Text(
                 l10n.pairCount(count),
@@ -267,29 +384,32 @@ class _OwnerPageState extends State<OwnerPage> with WidgetsBindingObserver {
             ],
           ],
         ),
-        OwnerLink(
-          title: l10n.sampleAppAccess,
-          subtitle: l10n.appListIntro,
-          icon: Icons.apps_outlined,
-          onTap: () => _select(_Destination.apps.index),
-        ),
-        OwnerLink(
-          title: l10n.onboarding,
-          subtitle: l10n.permissionSummary,
-          icon: Icons.lightbulb_outline,
-          onTap: () => openOwnerPage(
-            context,
-            l10n.onboarding,
-            OnboardingContent(
-              onApps: () {
-                Navigator.of(context).pop();
-                _select(_Destination.apps.index);
-              },
+        if (singleBeta == false) ...[
+          OwnerLink(
+            title: l10n.sampleAppAccess,
+            subtitle: l10n.appListIntro,
+            icon: Icons.apps_outlined,
+            onTap: () => _select(_Destination.apps.index),
+          ),
+          OwnerLink(
+            title: l10n.onboarding,
+            subtitle: l10n.permissionSummary,
+            icon: Icons.lightbulb_outline,
+            onTap: () => openOwnerPage(
+              context,
+              l10n.onboarding,
+              OnboardingContent(
+                onApps: () {
+                  Navigator.of(context).pop();
+                  _select(_Destination.apps.index);
+                },
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        _demo(context),
+          const SizedBox(height: 8),
+          _demo(context),
+        ],
+        if (singleBeta == null) _demo(context),
       ],
     );
   }

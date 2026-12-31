@@ -82,7 +82,7 @@ class SyntheticAccess(
     private val identity = SmsIdentity(SecretKeySpec(ByteArray(32).apply(SecureRandom()::nextBytes), "HmacSHA256"))
     // Stable references are for logical test slots only. Real Android SIM identities are outside this preview.
     private val queryIdentity = scopedInbox?.identity ?: SmsIdentity(SecretKeySpec(ByteArray(32) { 23 }, "HmacSHA256"))
-    private val policy = LocalReadPolicy(store, clients, availability, ::simId, normalizer::normalize, now)
+    private val policy = LocalReadPolicy(store, clients, availability, ::simId, normalizer::normalize, now = now)
     private val classes = listOf(SmsContentClass.ORDINARY, SmsContentClass.TRANSACTION,
         SmsContentClass.PROTECTED, SmsContentClass.UNCLASSIFIED)
     private val rows = SyntheticSmsRows(androidClients.flatMapIndexed { index, client ->
@@ -176,7 +176,7 @@ class SyntheticAccess(
     /** Only an owner-started fixture transport may issue a credential for this simulated grant. */
     suspend fun fixtureEnrollment(client: DemoClient): FixtureEnrollment? {
         val pairing = store.read().pairings[client.principal] ?: return null
-        if (pairing.installation != null) return null
+        if (pairing.installation != null || scopedInbox != null) return null
         val caller = LocalCaller(client.principal, pairing.generation, clients.getValue(client.principal).identity)
         return FixtureEnrollment(caller, pairing.expiresAt)
     }
@@ -242,7 +242,8 @@ class SyntheticAccess(
     } else peerNormalizer.normalize(address)
 
     fun queryReader(caller: LocalCaller): SmsReadEngine = SmsReadEngine(scopedInbox?.rows ?: queryRows, { operation ->
-        (policy.decide(caller, operation) as? AccessDecision.Allow)?.grant
+        val grant = (policy.decide(caller, operation) as? AccessDecision.Allow)?.grant
+        grant?.takeIf { scopedInbox == null || caller.installation != null }
     }, peerNormalizer, queryIdentity, scopedInbox?.disclosure ?: SmsDisclosure { row ->
         when (row.position.rowId) {
             in 106L..108L -> SmsContentClass.VERIFICATION_CODE
