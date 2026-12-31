@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../appearance.dart';
 import 'access_page.dart';
 import 'default_sms_panel.dart';
 import 'management_pages.dart';
@@ -16,7 +17,9 @@ import 'query_access_page.dart';
 import 'sms_composer_panel.dart';
 
 class OwnerPage extends StatefulWidget {
-  const OwnerPage({super.key});
+  const OwnerPage({this.onToggleTheme, super.key});
+
+  final ValueChanged<Brightness>? onToggleTheme;
 
   @override
   State<OwnerPage> createState() => _OwnerPageState();
@@ -36,6 +39,7 @@ class _OwnerPageState extends State<OwnerPage>
   OwnerSmsConversation? _notificationConversation;
   FoundationStatus? _status;
   bool _loading = false;
+  bool _starting = true;
   int _composerRevision = 0;
   _Destination _destination = _Destination.home;
 
@@ -169,7 +173,12 @@ class _OwnerPageState extends State<OwnerPage>
     } on PlatformException {
       if (mounted) setState(() => _status = null);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _starting = false;
+        });
+      }
     }
   }
 
@@ -185,6 +194,7 @@ class _OwnerPageState extends State<OwnerPage>
 
   @override
   Widget build(BuildContext context) {
+    if (_android && _starting) return const Scaffold(body: StartupView());
     final l10n = context.strings;
     final colors = Theme.of(context).colorScheme;
     final items = [
@@ -201,19 +211,14 @@ class _OwnerPageState extends State<OwnerPage>
             color: colors.primaryContainer,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Icon(
-              Icons.sms_outlined,
-              color: colors.onPrimaryContainer,
-              size: 20,
-            ),
-          ),
+          child: const BrandMark(size: 36),
         ),
         const SizedBox(width: 10),
         Flexible(
           child: Text(
             l10n.appName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
@@ -259,6 +264,8 @@ class _OwnerPageState extends State<OwnerPage>
                       ? brand
                       : Text(items[_destination.index].$3),
                   actions: [
+                    if (widget.onToggleTheme case final toggle?)
+                      ThemeToggle(onToggle: toggle),
                     if (_android)
                       IconButton(
                         tooltip: l10n.refresh,
@@ -334,6 +341,7 @@ class _OwnerPageState extends State<OwnerPage>
     if (singleBeta == true) {
       return OwnerConversationsPanel(
         title: brand,
+        onToggleTheme: widget.onToggleTheme,
         onOpenComposer: openComposer,
         notificationConversation: _notificationConversation,
       );

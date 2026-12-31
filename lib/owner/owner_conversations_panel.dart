@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../appearance.dart';
 import 'default_sms_panel.dart';
 import 'owner_foundation.g.dart';
 import 'owner_message_text.dart';
@@ -14,12 +15,14 @@ class OwnerConversationsPanel extends StatefulWidget {
   const OwnerConversationsPanel({
     this.title = const Text('AndHub SMS'),
     required this.onOpenComposer,
+    this.onToggleTheme,
     this.notificationConversation,
     super.key,
   });
 
   final Widget title;
   final ValueChanged<int> onOpenComposer;
+  final ValueChanged<Brightness>? onToggleTheme;
   final OwnerSmsConversation? notificationConversation;
 
   @override
@@ -42,6 +45,7 @@ class _OwnerConversationsPanelState extends State<OwnerConversationsPanel> {
   bool _contactsGranted = false;
   bool _active = true;
   bool _loading = true;
+  bool _initialLoad = true;
   String? _notice;
   String _query = '';
   bool _searching = false;
@@ -167,6 +171,7 @@ class _OwnerConversationsPanelState extends State<OwnerConversationsPanel> {
     setState(() {
       _status = status;
       _loading = false;
+      _initialLoad = false;
       if (page == null) {
         _rows = [];
         _next = null;
@@ -454,6 +459,7 @@ class _OwnerConversationsPanelState extends State<OwnerConversationsPanel> {
         ),
       );
     }
+    if (_initialLoad) return const StartupView();
     final status = _status;
     final canRead = _canRead(status);
     final roleHeld = status?.roleHeld == true;
@@ -512,6 +518,18 @@ class _OwnerConversationsPanelState extends State<OwnerConversationsPanel> {
                 ],
               ),
             if (canRead) ...[
+              if (!_searching &&
+                  !_loading &&
+                  !_contactsGranted &&
+                  _notice == null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: _requestContacts,
+                    icon: const Icon(Icons.contacts_outlined),
+                    label: const Text('Show contact names'),
+                  ),
+                ),
               if (_searching) _searchControls(),
               if (_searching && !_loading && _notice == null)
                 OwnerSmsResultSummary(
@@ -599,26 +617,9 @@ class _OwnerConversationsPanelState extends State<OwnerConversationsPanel> {
             tooltip: 'Search messages',
             icon: const Icon(Icons.search),
           ),
-        if (!_searching &&
-            ((canRead && !_contactsGranted) ||
-                (roleHeld && status?.notifications == false)))
-          PopupMenuButton<VoidCallback>(
-            tooltip: 'SMS options',
-            icon: const Icon(Icons.more_vert),
-            onSelected: (action) => action(),
-            itemBuilder: (_) => [
-              if (canRead && !_contactsGranted)
-                PopupMenuItem(
-                  value: () => unawaited(_requestContacts()),
-                  child: const Text('Show contact names'),
-                ),
-              if (roleHeld && status?.notifications == false)
-                PopupMenuItem(
-                  value: () => unawaited(_messaging.requestNotifications()),
-                  child: const Text('Allow SMS notifications'),
-                ),
-            ],
-          ),
+        if (!_searching)
+          if (widget.onToggleTheme case final toggle?)
+            ThemeToggle(onToggle: toggle),
         if (!_searching)
           IconButton(
             onPressed: () => Navigator.of(context).push<void>(

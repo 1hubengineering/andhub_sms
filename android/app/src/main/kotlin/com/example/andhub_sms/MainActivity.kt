@@ -59,6 +59,7 @@ import com.example.andhub_sms.owner.SyntheticOwnerAccessApi
 import com.example.andhub_sms.owner.SystemSmsDraft
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 import org.andhub.sms.core.OwnerMode
 import org.andhub.sms.core.OwnerSnapshot
 import org.andhub.sms.platform.AndroidClientVerifier
@@ -106,6 +107,24 @@ class MainActivity : FlutterActivity() {
         foundation.ownerEngineAttached = true
         val core = foundation.ownerCore
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        val appearance = applicationContext.getSharedPreferences("appearance", MODE_PRIVATE)
+        MethodChannel(messenger, "org.andhub.sms/appearance").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "readDark" -> result.success(
+                    if (appearance.contains("dark")) appearance.getBoolean("dark", false) else null,
+                )
+                "writeDark" -> {
+                    val dark = call.arguments as? Boolean
+                    if (dark == null) {
+                        result.error("invalid_argument", "Expected a Boolean appearance preference.", null)
+                    } else {
+                        appearance.edit().putBoolean("dark", dark).apply()
+                        result.success(null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
         readSystemDraft(intent)
         OwnerSmsNotificationLaunch.take(intent)?.let { notificationMessage = it }
         ownerExport = if (BuildConfig.DEFAULT_SMS_QUALIFICATION) OwnerExportActivity(this) {

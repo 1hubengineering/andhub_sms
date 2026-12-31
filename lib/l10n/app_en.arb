@@ -1,6 +1,9 @@
 {
   "@@locale": "en",
   "appName": "AndHub SMS",
+  "openingAndHub": "Opening AndHub SMS",
+  "switchToLightTheme": "Switch to light theme",
+  "switchToDarkTheme": "Switch to dark theme",
   "home": "Home",
   "apps": "Apps",
   "activity": "Activity",

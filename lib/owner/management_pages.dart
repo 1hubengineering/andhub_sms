@@ -422,6 +422,12 @@ class _DefaultSmsSettingsState extends State<_DefaultSmsSettings> {
           onPressed: _openSettings,
           child: const Text('Switch default SMS app'),
         ),
+        if (status.roleHeld && !status.notifications)
+          TextButton.icon(
+            onPressed: _api.requestNotifications,
+            icon: const Icon(Icons.notifications_outlined),
+            label: const Text('Allow SMS notifications'),
+          ),
       ],
     );
   }

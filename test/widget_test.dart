@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:andhub_sms/appearance.dart';
 import 'package:andhub_sms/main.dart';
 import 'package:andhub_sms/owner/owner_foundation.g.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +23,80 @@ Future<void> _demoControl(WidgetTester tester, String text) async {
 }
 
 void main() {
+  testWidgets('startup holds Home and the toolbar theme choice is restored', (
+    tester,
+  ) async {
+    await _useTallPhone(tester);
+    final firstConversations = Completer<List<Object?>>();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var storedDark = false;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('org.andhub.sms/appearance'),
+      (call) async => switch (call.method) {
+        'readDark' => storedDark,
+        'writeDark' => storedDark = call.arguments as bool,
+        _ => throw MissingPluginException(),
+      },
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel(
+        '$_channelPrefix.inspect',
+        OwnerFoundationApi.pigeonChannelCodec,
+      ),
+      (_) async => [
+        FoundationStatus(
+          mode: FoundationMode.paused,
+          fixtureCount: 0,
+          singleBeta: true,
+        ),
+      ],
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel(
+        'dev.flutter.pigeon.andhub_sms.OwnerMessagingApi.inspect',
+        OwnerMessagingApi.pigeonChannelCodec,
+      ),
+      (_) async => [
+        OwnerMessagingStatus(
+          roleHeld: false,
+          receiveGranted: false,
+          notifications: false,
+          readGranted: true,
+        ),
+      ],
+    );
+    messenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel(
+        'dev.flutter.pigeon.andhub_sms.OwnerConversationsApi.conversations',
+        OwnerConversationsApi.pigeonChannelCodec,
+      ),
+      (_) => firstConversations.future,
+    );
+
+    await tester.pumpWidget(const AndHubApp());
+    await tester.pump();
+    expect(find.byType(StartupView), findsOneWidget);
+    expect(find.text('No conversations yet.'), findsNothing);
+    expect(find.byTooltip('SMS options'), findsNothing);
+    firstConversations.complete([
+      OwnerSmsConversationsPage(rows: [], contactsGranted: false),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.byType(StartupView), findsNothing);
+    expect(find.text('No conversations yet.'), findsOneWidget);
+    expect(find.byTooltip('SMS options'), findsNothing);
+    expect(find.text('Show contact names'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Switch to dark theme'));
+    await tester.pumpAndSettle();
+    expect(storedDark, isTrue);
+    expect(find.byTooltip('Switch to light theme'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(const AndHubApp());
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Switch to light theme'), findsOneWidget);
+  });
+
   testWidgets('owner shell reads and changes typed native status', (
     tester,
   ) async {

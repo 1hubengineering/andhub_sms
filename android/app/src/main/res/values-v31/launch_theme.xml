@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@style/NormalTheme">
+        <item name="android:windowSplashScreenBackground">@color/andhub_launch_surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/andhub_launch_mark</item>
+    </style>
+</resources>
