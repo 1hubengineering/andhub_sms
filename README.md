@@ -1,18 +1,14 @@
 # AndHub SMS
 
-AndHub SMS is an open-source Android gateway for owner-authorized SMS access. The read-only Android beta candidate lets one paired expense app read recognized messages from approved senders. The REST API and Model Context Protocol (MCP) integrations have local previews using synthetic data.
+AndHub SMS is an open-source Android app for dual-SIM texting and owner-controlled access for supported apps on the same phone.
 
-**Current development build.** The Flutter owner app runs an offline demo through the Kotlin SMS core. In the Android debug preview, open **Sample app access** to review and pair the independently signed expense and reconciliation apps, or select a simulated grant for the localhost REST and MCP preview. These integrations use scoped synthetic history. [SDK quickstart](docs/integration/CLIENT_SDK.md#run-the-phase-4-preview) · [Local REST](docs/integration/API_SPECIFICATION.md#android-debug-preview) · [Local MCP](docs/integration/MCP_SPECIFICATION.md#android-debug-preview) · [Project status](PROJECT_STATUS.md)
+**Get the Android beta.** The current public build is 1035 for ARM64. The release includes a signed APK, SHA-256 checksums, and dependency notices. [Download AndHub SMS](https://1hubengineering.github.io/andhub_sms/#download) · [GitHub Releases](https://github.com/1hubengineering/andhub_sms/releases)
 
-Use **Home** to pause sharing, **Apps** to review pairings, **Activity** to inspect recent access, and **Settings** for permission status, diagnostics, connection guides and emergency revocation. [Owner management preview](docs/product/UX_SPECIFICATION.md#android-management-preview)
+- **SMS inbox.** Read conversations, search messages, and reply from either available SIM. Keep your current default messaging app or make AndHub the default to receive messages and notifications directly.
+- **Connected apps.** Grant a supported Android app access to specific senders, dates, SIMs, and message fields. If you enable sending, choose its allowed recipients and SIMs separately. Manage or remove connections in AndHub.
+- **Expenses.** See credits, debits, and net change from recognized CBE and Telebirr receipts. Open a transaction to check the original receipt and available details.
+- **Search & Export.** Filter the inbox, preview and select matches, then copy JSON or save JSON, CSV, or Excel. Eligible full message text is optional. Protected messages are excluded.
 
-- [Master plan](MASTER_PLAN.md) and [roadmap](ROADMAP.md)
-- [Product requirements](docs/product/REQUIREMENTS.md) and [MVP scope](docs/product/MVP_SCOPE.md)
-- [System architecture](docs/architecture/SYSTEM_ARCHITECTURE.md), [diagram index](docs/diagrams/README.md), and [decision records](docs/decisions/README.md)
-- [Security architecture](docs/security/SECURITY_ARCHITECTURE.md), [privacy](docs/security/DATA_PRIVACY.md), and [reporting vulnerabilities](SECURITY.md)
-- [Android IPC](docs/integration/ANDROID_IPC.md), [REST](docs/integration/API_SPECIFICATION.md), [MCP](docs/integration/MCP_SPECIFICATION.md), and [AI host compatibility](docs/integration/AI_COMPATIBILITY.md)
-- [Development guide](docs/development/DEVELOPMENT_GUIDE.md), [task register](docs/development/IMPLEMENTATION_TASKS.md), and [contribution guide](CONTRIBUTING.md)
+Start with the [user guide](docs/USER_GUIDE.md) or the [project website](https://1hubengineering.github.io/andhub_sms/). See [Android app connections](docs/integration/ANDROID_BETA.md) for the shipped integration and [Security](SECURITY.md) for private reporting.
 
-The Android SMS provider retains the original inbox. Selecting an external application, bridge, or AI provider can transfer fields the owner authorized. That recipient has its own retention and processing policies. The design uses no AndHub account, backend, analytics, or model inference.
-
-The project source is licensed under [Apache-2.0](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for upstream materials. The signed Android beta remains a local acceptance build. Its [Samsung carrier read](PROJECT_STATUS.md#read-only-android-inbox-beta) and app distribution qualification are pending.
+The signed beta was built from the [beta 1035 source tag](https://github.com/1hubengineering/andhub_sms/tree/andhub-sms-beta-1035). Use that tag to inspect the released Android code. The project is licensed under [Apache-2.0](LICENSE).

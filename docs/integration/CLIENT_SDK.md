@@ -1,5 +1,7 @@
 # Client SDK plan
 
+> This page records the early SDK preview. For the published beta, see [Android app connections in beta 1035](ANDROID_BETA.md).
+
 ## Run the Phase 4 preview
 
 Build with `tool/build_pixel4_ipc.ps1`. It produces the debug host and independently signed expense and reconciliation fixtures under `build/ipc-preview`. The build generates disposable fixture signing keys in that same local directory and embeds the host's SHA-256 signing fingerprint in each sample. On the Pixel 4 AVD, install `host.apk`, `expenses.apk` and `reconciliation.apk`. In AndHub, open **Sample app access**, select a sample, and choose **Review Android app**. Verify the shown package and fingerprint and approve a preset. After both pairings, choose **Resume access**. Open each sample and choose **Connect and read** to see the number of scoped synthetic messages.

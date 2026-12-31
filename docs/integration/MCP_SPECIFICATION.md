@@ -1,5 +1,7 @@
 # MCP specification v1
 
+> Historical MCP preview. The public beta's supported integration is [Android Binder](ANDROID_BETA.md).
+
 **P1 preview candidate.** AndHub's versioned catalog is independent of the MCP protocol revision. The endpoint is `/mcp/v1` on an explicitly enabled ingress. This is a native adapter over the same Kotlin operations, policies, SMS provider and action engine as the [REST API](API_SPECIFICATION.md) and [Android IPC](ANDROID_IPC.md).
 
 ## Android debug preview

@@ -1,5 +1,7 @@
 # API specification v1
 
+> Historical REST preview. The public beta's supported integration is [Android Binder](ANDROID_BETA.md).
+
 **Planned contract.** [OpenAPI 3.1](contracts/openapi.json) is the wire reference and contains a validated synthetic request and response example per operation. [Shared JSON Schemas](contracts/schemas.json) define data and errors reused by the [MCP catalog](contracts/mcp-tools.json). The MVP is the authenticated Android read path. The real phone loopback REST surface remains gated. Write operations are P1 contracts and are only enabled after the separate send gate. [Release priorities](../../ROADMAP.md)
 
 ## Android debug preview

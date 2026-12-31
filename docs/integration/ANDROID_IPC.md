@@ -1,5 +1,7 @@
 # Android IPC v1
 
+> This page documents the early IPC design. See [Android app connections in beta 1035](ANDROID_BETA.md) for the current public beta.
+
 **MVP release candidate.** Same-device Android apps access the native read use cases through one exported bound Android service and the published AIDL client ABI. Flutter's owner-management Pigeon channel stays private to AndHub. Every IPC call reaches the same authorization, sender, date, field, sensitivity and quota rules as REST and MCP.
 
 ## Implemented debug preview
